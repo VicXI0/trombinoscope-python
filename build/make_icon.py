@@ -1,9 +1,3 @@
-"""Génère l'icône de l'application (trombi_app/assets/icon.png et icon.ico).
-
-À lancer une fois : `uv run build/make_icon.py`. Les fichiers produits sont
-commités, ce script n'est pas nécessaire à la compilation.
-"""
-
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -17,7 +11,7 @@ def draw() -> Image.Image:
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((8, 8, SIZE - 8, SIZE - 8), radius=40, fill="#264653")
-    # grille 2×2 de « portraits » : tête + épaules
+    # 4 petits bonhommes
     cell, pad = 104, 16
     for i, color in enumerate(COLORS):
         x0 = 24 + (i % 2) * (cell + pad)

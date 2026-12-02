@@ -1,7 +1,3 @@
-"""Fenêtre d'un trombinoscope : onglets Étudiants / Photos / Organisation."""
-
-from __future__ import annotations
-
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget
@@ -19,7 +15,7 @@ class ProjectWindow(QMainWindow):
     def __init__(self, project: TrombiProject):
         super().__init__()
         self.project = project
-        self.setWindowTitle(f"Trombinoscope — {project.name}")
+        self.setWindowTitle(f"Trombinoscope - {project.name}")
         self.resize(1000, 700)
 
         self.tabs = QTabWidget()
@@ -35,8 +31,7 @@ class ProjectWindow(QMainWindow):
         self.organisation_tab = OrganisationTab(self.project)
         self.organisation_tab.exportRequested.connect(self.export_word)
         self.tabs.addTab(self.organisation_tab, "Organisation")
-        # La grille d'organisation dépend des étudiants et des photos :
-        # on la reconstruit chaque fois qu'on affiche l'onglet.
+        # on recharge la grille à chaque fois qu'on va sur l'onglet
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
     def _on_tab_changed(self, index: int) -> None:
@@ -49,7 +44,7 @@ class ProjectWindow(QMainWindow):
         save.setShortcut(QKeySequence.StandardKey.Save)
         save.triggered.connect(self.save)
         file_menu.addAction(save)
-        export = QAction("Exporter en Word…", self)
+        export = QAction("Exporter en Word...", self)
         export.setShortcut("Ctrl+E")
         export.triggered.connect(self.export_word)
         file_menu.addAction(export)
@@ -73,8 +68,7 @@ class ProjectWindow(QMainWindow):
         return True
 
     def closeEvent(self, event):
-        """Redéfinition de QWidget.closeEvent : Qt l'appelle quand la fenêtre
-        va se fermer (croix, Ctrl+W, fermeture de l'application)."""
+        # appelé par Qt quand la fenêtre se ferme
         if self.photos_tab.is_importing():
             QMessageBox.information(self, "Fermer", "Attendez la fin de l'import des photos.")
             event.ignore()

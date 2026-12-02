@@ -1,14 +1,3 @@
-"""Éditeur de recadrage manuel.
-
-L'image originale est affichée réduite pour tenir dans le widget. Le cadre
-est mémorisé en coordonnées de l'IMAGE ORIGINALE ; on convertit à chaque
-fois entre les deux repères :
-
-    widget = offset + image × scale        image = (widget − offset) / scale
-"""
-
-from __future__ import annotations
-
 from PIL import Image
 from PyQt6.QtCore import QPointF, QRectF, QSizeF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
@@ -26,8 +15,8 @@ from ..imaging import auto_crop, default_crop
 from ..model import Box
 from .common import pil_to_qimage
 
-HANDLE = 10      # demi-taille des poignées, en pixels écran
-MIN_SIZE = 40    # largeur minimale du cadre, en pixels de l'image
+HANDLE = 10
+MIN_SIZE = 40
 
 
 class CropWidget(QWidget):
@@ -39,14 +28,13 @@ class CropWidget(QWidget):
         self.img_w, self.img_h = image.width, image.height
         self.ratio = ratio
         self.crop = QRectF(*crop)
-        self._mode: str | None = None       # "move" ou "resize" pendant un glisser
-        self._grab = QPointF()              # décalage souris / coin du cadre (move)
-        self._anchor = QPointF()            # coin opposé fixe (resize)
-        self._dir = (1, 1)                  # sens du redimensionnement
-        self.setMouseTracking(True)         # mouseMoveEvent même sans bouton (curseur)
+        self._mode: str | None = None  # "move" ou "resize"
+        self._grab = QPointF()
+        self._anchor = QPointF()
+        self._dir = (1, 1)
+        self.setMouseTracking(True)  # pour changer le curseur au survol
         self.setMinimumSize(400, 400)
 
-    # ------------------------------------------------- changement de repère
     def _scale_offset(self) -> tuple[float, float, float]:
         scale = min(self.width() / self.img_w, self.height() / self.img_h)
         ox = (self.width() - self.img_w * scale) / 2
@@ -61,7 +49,6 @@ class CropWidget(QWidget):
         s, ox, oy = self._scale_offset()
         return QRectF(ox + r.x() * s, oy + r.y() * s, r.width() * s, r.height() * s)
 
-    # ------------------------------------------------------------ dessin
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -69,7 +56,7 @@ class CropWidget(QWidget):
         painter.drawPixmap(image_rect, self.pixmap, QRectF(self.pixmap.rect()))
 
         crop = self.to_widget_rect(self.crop)
-        # assombrit tout sauf le cadre (règle pair-impair : le trou n'est pas rempli)
+        # on assombrit autour du cadre
         shade = QPainterPath()
         shade.setFillRule(Qt.FillRule.OddEvenFill)
         shade.addRect(image_rect)
@@ -77,7 +64,7 @@ class CropWidget(QWidget):
         painter.fillPath(shade, QColor(0, 0, 0, 140))
 
         painter.setPen(QPen(QColor(255, 255, 255, 90), 1, Qt.PenStyle.DashLine))
-        for i in (1, 2):  # règle des tiers
+        for i in (1, 2):
             x = crop.left() + crop.width() * i / 3
             y = crop.top() + crop.height() * i / 3
             painter.drawLine(QPointF(x, crop.top()), QPointF(x, crop.bottom()))
@@ -93,7 +80,6 @@ class CropWidget(QWidget):
     def _corners(r: QRectF) -> list[QPointF]:
         return [r.topLeft(), r.topRight(), r.bottomLeft(), r.bottomRight()]
 
-    # ------------------------------------------------------------ souris
     def _hit_corner(self, pos: QPointF) -> int | None:
         for i, c in enumerate(self._corners(self.to_widget_rect(self.crop))):
             if abs(pos.x() - c.x()) <= HANDLE and abs(pos.y() - c.y()) <= HANDLE:
@@ -107,14 +93,14 @@ class CropWidget(QWidget):
         corner = self._hit_corner(pos)
         if corner is not None:
             corners = self._corners(self.crop)
-            self._anchor = corners[3 - corner]          # coin opposé
+            self._anchor = corners[3 - corner]
             grabbed = corners[corner]
             self._dir = (1 if grabbed.x() > self._anchor.x() else -1,
                          1 if grabbed.y() > self._anchor.y() else -1)
             self._mode = "resize"
         else:
             p = self.to_image(pos)
-            if not self.crop.contains(p):  # clic hors du cadre : on le centre là
+            if not self.crop.contains(p):
                 self.crop.moveCenter(p)
                 self._clamp_position()
             self._grab = p - self.crop.topLeft()
@@ -123,7 +109,7 @@ class CropWidget(QWidget):
 
     def mouseMoveEvent(self, event):
         pos = event.position()
-        if self._mode is None:  # simple survol : on adapte le curseur
+        if self._mode is None:  # pas de clic : juste le curseur
             corner = self._hit_corner(pos)
             if corner in (0, 3):
                 self.setCursor(Qt.CursorShape.SizeFDiagCursor)
@@ -148,7 +134,7 @@ class CropWidget(QWidget):
             self.cropChanged.emit()
 
     def wheelEvent(self, event):
-        """Molette : agrandit / réduit le cadre autour de son centre."""
+        # molette = zoom du cadre
         factor = 0.95 if event.angleDelta().y() > 0 else 1.05
         center = self.crop.center()
         w = max(MIN_SIZE, min(self.crop.width() * factor, self.img_w, self.img_h * self.ratio))
@@ -158,7 +144,6 @@ class CropWidget(QWidget):
         self.update()
         self.cropChanged.emit()
 
-    # ------------------------------------------------------------ calculs
     def _size(self, w: float) -> QSizeF:
         return QSizeF(w, w / self.ratio)
 
@@ -168,12 +153,9 @@ class CropWidget(QWidget):
         self.crop.moveTo(x, y)
 
     def _resize_to(self, p: QPointF) -> None:
-        """Redimensionne depuis un coin en gardant le ratio et le coin opposé fixe."""
         ax, ay = self._anchor.x(), self._anchor.y()
         dx, dy = self._dir
-        # Largeur demandée par la souris selon chaque axe ; on retient l'axe sur
-        # lequel la souris s'est le plus éloignée de la largeur actuelle (avec
-        # max(), on ne pourrait jamais réduire en tirant dans un seul sens).
+        # avec max() on pouvait pas réduire en tirant dans un seul sens
         w_from_x = (p.x() - ax) * dx
         w_from_y = (p.y() - ay) * dy * self.ratio
         w0 = self.crop.width()
@@ -193,7 +175,6 @@ class CropWidget(QWidget):
         self.cropChanged.emit()
 
     def box(self) -> Box:
-        """Cadre final, arrondi en pixels entiers et contenu dans l'image."""
         h = min(self.img_h, round(self.crop.height()))
         w = min(self.img_w, round(h * self.ratio))
         x = max(0, min(round(self.crop.x()), self.img_w - w))
@@ -204,7 +185,7 @@ class CropWidget(QWidget):
 class CropDialog(QDialog):
     def __init__(self, image: Image.Image, crop: Box, ratio: float, title: str, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(f"Recadrer — {title}")
+        self.setWindowTitle(f"Recadrer - {title}")
         self.resize(900, 750)
         self.image = image
         self.ratio = ratio
@@ -248,7 +229,7 @@ class CropDialog(QDialog):
 
     def _update_info(self) -> None:
         x, y, w, h = self.editor.box()
-        self.info.setText(f"Cadre : {w}×{h} px à ({x}, {y})")
+        self.info.setText(f"Cadre : {w}x{h} px à ({x}, {y})")
 
     def box(self) -> Box:
         return self.editor.box()

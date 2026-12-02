@@ -1,7 +1,3 @@
-"""Onglet « Photos » : import, liste / grille, aperçu et recadrage manuel."""
-
-from __future__ import annotations
-
 from pathlib import Path
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
@@ -58,14 +54,14 @@ class PhotosTab(QWidget):
         self.list.currentItemChanged.connect(lambda *_: self.update_preview())
         self.list.itemDoubleClicked.connect(lambda *_: self.edit_current())
 
-        # Aperçu en grand de la photo sélectionnée
+        # aperçu
         self.preview = QLabel("Sélectionnez une photo")
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview.setMinimumSize(240, 320)
         self.preview.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         self.preview_info = QLabel()
         self.preview_info.setWordWrap(True)
-        self.crop_btn = QPushButton("Recadrer…")
+        self.crop_btn = QPushButton("Recadrer...")
         self.crop_btn.clicked.connect(self.edit_current)
         self.crop_btn.setEnabled(False)
         right = QWidget()
@@ -93,9 +89,9 @@ class PhotosTab(QWidget):
             self.format_box.setCurrentText(current)
         self.format_box.currentTextChanged.connect(self.change_format)
 
-        folder_btn = QPushButton("Importer un dossier…")
+        folder_btn = QPushButton("Importer un dossier...")
         folder_btn.clicked.connect(self.import_folder)
-        add_btn = QPushButton("Ajouter des photos…")
+        add_btn = QPushButton("Ajouter des photos...")
         add_btn.clicked.connect(self.add_photos)
         del_btn = QPushButton("Supprimer")
         del_btn.clicked.connect(self.delete_selected)
@@ -114,7 +110,6 @@ class PhotosTab(QWidget):
         layout.addWidget(splitter, 1)
         self.refresh()
 
-    # ---------------------------------------------------------- affichage
     def sorted_photos(self) -> list[Photo]:
         return sorted(self.project.photos, key=lambda p: sort_key(p.filename))
 
@@ -148,7 +143,7 @@ class PhotosTab(QWidget):
         n = len(self.project.photos)
         missing = sum(1 for p in self.project.photos if p.faces_found == 0)
         self.count_label.setText(
-            f"{n} photo(s)" + (f" — {missing} sans visage détecté" if missing else "")
+            f"{n} photo(s)" + (f" - {missing} sans visage détecté" if missing else "")
         )
 
     def selected_photos(self) -> list[Photo]:
@@ -159,14 +154,13 @@ class PhotosTab(QWidget):
         item = self.list.currentItem()
         return self.project.photo_by_filename(item.data(Qt.ItemDataRole.UserRole)) if item else None
 
-    # ------------------------------------------------- vue liste / grille
     def set_grid_view(self, grid: bool) -> None:
         if grid:
             self.list.setViewMode(QListWidget.ViewMode.IconMode)
             self.list.setIconSize(GRID_ICON)
             self.list.setGridSize(QSize(GRID_ICON.width() + 24, GRID_ICON.height() + 36))
-            self.list.setResizeMode(QListWidget.ResizeMode.Adjust)  # recalcul au redimensionnement
-            self.list.setMovement(QListWidget.Movement.Static)      # pas de déplacement libre
+            self.list.setResizeMode(QListWidget.ResizeMode.Adjust)
+            self.list.setMovement(QListWidget.Movement.Static)
             self.list.setWordWrap(True)
             self.view_btn.setText("Vue liste")
         else:
@@ -174,9 +168,8 @@ class PhotosTab(QWidget):
             self.list.setIconSize(LIST_ICON)
             self.list.setGridSize(QSize())
             self.view_btn.setText("Vue grille")
-        self.refresh()  # le texte des éléments dépend du mode
+        self.refresh()
 
-    # ---------------------------------------------------------- aperçu
     def update_preview(self) -> None:
         photo = self.current_photo()
         self.crop_btn.setEnabled(photo is not None)
@@ -190,15 +183,14 @@ class PhotosTab(QWidget):
         size_kb = self.project.photo_path(photo).stat().st_size / 1000
         x, y, w, h = photo.crop
         self.preview_info.setText(
-            f"<b>{photo.filename}</b> — {photo_status(photo)}<br>"
-            f"{size_kb:.0f} Ko, cadre {w}×{h} px dans l'original"
+            f"<b>{photo.filename}</b> - {photo_status(photo)}<br>"
+            f"{size_kb:.0f} Ko, cadre {w}x{h} px dans l'original"
         )
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.update_preview()  # l'aperçu suit la taille de la fenêtre
+        self.update_preview()
 
-    # ---------------------------------------------------------- recadrage
     def edit_current(self) -> None:
         photo = self.current_photo()
         if photo is None:
@@ -212,7 +204,7 @@ class PhotosTab(QWidget):
         if dialog.exec() != CropDialog.DialogCode.Accepted:
             return
         photo.crop = dialog.box()
-        render_crop(original, photo.crop, self.project.photo_path(photo))  # depuis l'original
+        render_crop(original, photo.crop, self.project.photo_path(photo))
         self.refresh()
         self.changed.emit()
 
@@ -223,7 +215,7 @@ class PhotosTab(QWidget):
         if self.project.photos:
             answer = QMessageBox.question(
                 self, "Format des photos",
-                f"Recadrer les {len(self.project.photos)} photos au format « {label} » ?\n"
+                f"Recadrer les {len(self.project.photos)} photos au format '{label}' ?\n"
                 "Les recadrages manuels seront recalculés.",
             )
             if answer != QMessageBox.StandardButton.Yes:
@@ -233,12 +225,12 @@ class PhotosTab(QWidget):
                 self.format_box.blockSignals(False)
                 return
         self.project.ratio = ratio
-        progress = QProgressDialog("Recadrage…", None, 0, len(self.project.photos), self)
+        progress = QProgressDialog("Recadrage...", None, 0, len(self.project.photos), self)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
         for i, photo in enumerate(self.project.photos):
             progress.setValue(i)
-            QApplication.processEvents()  # opération courte : pas besoin d'un thread
+            QApplication.processEvents()
             original = load_oriented(self.project.original_path(photo))
             photo.crop = recrop_for_ratio(photo, original.width, original.height, ratio)
             render_crop(original, photo.crop, self.project.photo_path(photo))
@@ -246,7 +238,6 @@ class PhotosTab(QWidget):
         self.refresh()
         self.changed.emit()
 
-    # ---------------------------------------------------------- import
     def import_folder(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Dossier de photos")
         if folder:
@@ -267,10 +258,10 @@ class PhotosTab(QWidget):
 
     def start_import(self, files: list[Path]) -> None:
         if self._thread is not None:
-            return  # un import est déjà en cours
+            return
         self._errors: list[str] = []
         self._imported = 0
-        self._progress = QProgressDialog("Import des photos…", "Annuler", 0, len(files), self)
+        self._progress = QProgressDialog("Import des photos...", "Annuler", 0, len(files), self)
         self._progress.setWindowTitle("Import")
         self._progress.setWindowModality(Qt.WindowModality.WindowModal)
         self._progress.setMinimumDuration(0)
@@ -288,11 +279,11 @@ class PhotosTab(QWidget):
         self._thread = start_import(worker, self)
 
     def _on_progress(self, index: int, name: str) -> None:
-        self._progress.setLabelText(f"Import de {name}…")
+        self._progress.setLabelText(f"Import de {name}...")
         self._progress.setValue(index)
 
     def _on_photo_ready(self, photo: Photo) -> None:
-        self.project.photos.append(photo)  # dans le thread de l'interface
+        self.project.photos.append(photo)
         self._imported += 1
 
     def _on_finished(self) -> None:
@@ -310,7 +301,6 @@ class PhotosTab(QWidget):
     def is_importing(self) -> bool:
         return self._thread is not None
 
-    # ---------------------------------------------------------- suppression
     def delete_selected(self) -> None:
         photos = self.selected_photos()
         if not photos:

@@ -1,16 +1,12 @@
-"""Trombinoscope : application de bureau PyQt6."""
-
-
 def _install_error_handler() -> None:
-    """Sans console (exe compilé), une exception non rattrapée passerait
-    inaperçue : on l'écrit dans un fichier et on l'affiche dans une boîte."""
+    # pas de console dans l'exe, donc on écrit les erreurs dans un fichier
     import sys
     import traceback
     from datetime import datetime
 
     def handler(exc_type, exc, tb):
         text = "".join(traceback.format_exception(exc_type, exc, tb))
-        if sys.__stderr__ is not None:  # None quand il n'y a pas de console
+        if sys.__stderr__ is not None:
             sys.__stderr__.write(text)
         try:
             from .paths import log_path

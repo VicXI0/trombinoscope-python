@@ -1,7 +1,3 @@
-"""Onglet « Étudiants » : import Excel, tableau éditable."""
-
-from __future__ import annotations
-
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -29,7 +25,6 @@ COL_LAST, COL_FIRST = 0, 1
 
 
 class ColumnChoiceDialog(QDialog):
-    """Demande à l'utilisateur les colonnes nom / prénom si la détection a échoué."""
 
     def __init__(self, headers: list[str], first: str | None, last: str | None, parent=None):
         super().__init__(parent)
@@ -56,12 +51,12 @@ class ColumnChoiceDialog(QDialog):
 
 
 class StudentsTab(QWidget):
-    changed = pyqtSignal()  # la liste des étudiants a été modifiée
+    changed = pyqtSignal()
 
     def __init__(self, project: TrombiProject, parent=None):
         super().__init__(parent)
         self.project = project
-        self._filling = False  # évite de traiter itemChanged pendant refresh()
+        self._filling = False  # sinon itemChanged est appelé pendant refresh()
 
         self.table = QTableWidget(0, 2)
         self.table.setHorizontalHeaderLabels(["Nom", "Prénom"])
@@ -70,7 +65,7 @@ class StudentsTab(QWidget):
         self.table.setSortingEnabled(False)
         self.table.itemChanged.connect(self._on_item_changed)
 
-        import_btn = QPushButton("Importer un fichier Excel…")
+        import_btn = QPushButton("Importer un fichier Excel...")
         import_btn.clicked.connect(self.import_excel)
         add_btn = QPushButton("Ajouter")
         add_btn.clicked.connect(self.add_student)
@@ -89,7 +84,6 @@ class StudentsTab(QWidget):
         layout.addWidget(self.table)
         self.refresh()
 
-    # ---------------------------------------------------------- affichage
     def refresh(self) -> None:
         self._filling = True
         students = self.project.sorted_students()
@@ -109,7 +103,6 @@ class StudentsTab(QWidget):
         sid = item.data(Qt.ItemDataRole.UserRole)
         return next((s for s in self.project.students if s.id == sid), None)
 
-    # ---------------------------------------------------------- édition
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         if self._filling:
             return
@@ -138,7 +131,7 @@ class StudentsTab(QWidget):
             return
         names = ", ".join(s.display_name for s in students[:5])
         if len(students) > 5:
-            names += "…"
+            names += "..."
         answer = QMessageBox.question(
             self, "Supprimer", f"Supprimer {len(students)} étudiant(s) ?\n{names}"
         )
@@ -149,7 +142,6 @@ class StudentsTab(QWidget):
         self.refresh()
         self.changed.emit()
 
-    # ---------------------------------------------------------- import
     def import_excel(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self, "Importer la liste des étudiants", "", "Excel (*.xlsx *.xlsm *.xls)"

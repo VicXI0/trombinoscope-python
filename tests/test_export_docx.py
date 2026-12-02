@@ -30,6 +30,6 @@ def test_export_docx(tmp_path):
     table = doc.tables[0]
     assert len(table.rows) == 2 and len(table.columns) == 2
     texts = [c.text for row in table.rows for c in row.cells]
-    assert "Hugo BERNARD" in texts[0]           # ordre alphabétique
-    assert "(pas de photo)" in texts[2]         # 3 étudiants, 2 photos
+    assert "Hugo BERNARD" in texts[0]  # ordre alphabétique
+    assert "(pas de photo)" in texts[2]  # 3 étudiants, 2 photos
     assert len(doc.inline_shapes) == 2

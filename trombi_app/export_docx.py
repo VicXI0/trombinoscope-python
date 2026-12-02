@@ -1,7 +1,3 @@
-"""Export du trombinoscope en document Word (.docx) avec python-docx."""
-
-from __future__ import annotations
-
 from datetime import date
 from pathlib import Path
 
@@ -15,21 +11,15 @@ from docx.shared import Cm, Pt, RGBColor
 
 from .model import TrombiProject
 
-PAGE_W, PAGE_H = 21.0, 29.7     # A4 portrait, en cm
-MARGIN = 1.5                    # marges de la page, en cm
-CELL_PADDING = 0.25             # marge intérieure gauche + droite d'une case, en cm
-TITLE_HEIGHT = 2.5              # place réservée au titre sur la 1re page, en cm
-NAME_HEIGHT = 1.0               # place réservée au nom sous la photo, en cm
+PAGE_W, PAGE_H = 21.0, 29.7  # A4 en cm
+MARGIN = 1.5
+CELL_PADDING = 0.25
+TITLE_HEIGHT = 2.5
+NAME_HEIGHT = 1.0
 
 
 def photo_size(columns: int, ratio: float) -> tuple[float, float]:
-    """Taille (largeur, hauteur) des photos en cm.
-
-    Largeur utile = page − 2 marges ; chaque colonne en reçoit 1/N ; la photo
-    occupe la colonne moins la marge intérieure. La hauteur découle du ratio.
-    Si une ligne ne tient pas sur une page (peu de colonnes), on limite la
-    hauteur et on recalcule la largeur.
-    """
+    # largeur dispo / nb de colonnes, et on limite la hauteur si ça dépasse la page
     usable_w = PAGE_W - 2 * MARGIN
     usable_h = PAGE_H - 2 * MARGIN - TITLE_HEIGHT
     width = usable_w / columns - CELL_PADDING
@@ -42,20 +32,18 @@ def photo_size(columns: int, ratio: float) -> tuple[float, float]:
 
 
 def _keep_row_together(row) -> None:
-    """Empêche Word de couper une ligne du tableau entre deux pages.
-    python-docx n'expose pas cette option : on ajoute <w:cantSplit/> au XML."""
+    # pas d'option pour ça dans python-docx, il faut passer par le xml
     tr_pr = row._tr.get_or_add_trPr()
     cant_split = OxmlElement("w:cantSplit")
     tr_pr.append(cant_split)
 
 
 def _set_cell_margins(table, left_right_cm: float) -> None:
-    """Marges intérieures des cases (pas d'API python-docx non plus)."""
     tbl_pr = table._tbl.tblPr
     margins = OxmlElement("w:tblCellMar")
     for side in ("left", "right"):
         el = OxmlElement(f"w:{side}")
-        el.set(qn("w:w"), str(round(left_right_cm / 2 * 567)))  # 1 cm = 567 twips
+        el.set(qn("w:w"), str(round(left_right_cm / 2 * 567)))
         el.set(qn("w:type"), "dxa")
         margins.append(el)
     tbl_pr.append(margins)
@@ -76,14 +64,13 @@ def export_docx(project: TrombiProject, path: str | Path, title: str,
     heading = doc.add_heading(title, level=1)
     heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if include_date:
-        sub = doc.add_paragraph(f"{len(project.students)} étudiants — {date.today():%d/%m/%Y}")
+        sub = doc.add_paragraph(f"{len(project.students)} étudiants - {date.today():%d/%m/%Y}")
         sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
         sub.runs[0].font.size = Pt(9)
         sub.runs[0].font.color.rgb = RGBColor(0x77, 0x77, 0x77)
 
-    # seules les cases avec un étudiant sont exportées
     slots = [(s, p) for s, p in project.slots() if s is not None]
-    rows = max(1, -(-len(slots) // columns))  # division arrondie au supérieur
+    rows = max(1, -(-len(slots) // columns))  # arrondi au dessus
     table = doc.add_table(rows=rows, cols=columns)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
@@ -99,7 +86,7 @@ def export_docx(project: TrombiProject, path: str | Path, title: str,
         col.width = col_width
     for i, (student, photo) in enumerate(slots):
         cell = table.cell(i // columns, i % columns)
-        cell.width = col_width  # Word lit la largeur sur chaque case, pas sur la colonne
+        cell.width = col_width  # sinon word ignore la largeur
         cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
         pic_par = cell.paragraphs[0]
         pic_par.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -120,7 +107,6 @@ def export_docx(project: TrombiProject, path: str | Path, title: str,
         last.bold = True
         for run in (first, last):
             run.font.size = name_size
-    # cases restantes de la dernière ligne : largeur fixée aussi
     for j in range(len(slots), rows * columns):
         table.cell(j // columns, j % columns).width = col_width
 

@@ -31,14 +31,13 @@ def test_save_load_roundtrip(project, tmp_path):
 
 
 def test_old_pickle_without_new_attribute(project, tmp_path):
-    """Un fichier créé avant l'ajout de `columns` se recharge avec la valeur par défaut."""
+    # ancien fichier sans l'attribut columns
     state = project.__getstate__()
     del state["columns"]
     obj = TrombiProject.__new__(TrombiProject)
     obj.__dict__.update(state)  # simule un ancien objet
     project.folder.mkdir(parents=True)
     with open(project.folder / PROJECT_FILE, "wb") as f:
-        # on écrit l'état sans `columns`, en contournant __getstate__
         pickle.dump(obj, f)
     loaded = TrombiProject.load("L3 Info", base_dir=tmp_path)
     assert loaded.columns == 5

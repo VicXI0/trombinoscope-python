@@ -20,10 +20,10 @@ def inside(box, w, h):
 @pytest.mark.parametrize(
     "img, face",
     [
-        ((4000, 3000), (1800, 1000, 400, 400)),   # visage au centre
-        ((4000, 3000), (0, 0, 500, 500)),         # visage collé en haut à gauche
-        ((4000, 3000), (3500, 2500, 500, 500)),   # visage collé en bas à droite
-        ((600, 800), (50, 50, 500, 500)),         # gros plan : le cadre doit rétrécir
+        ((4000, 3000), (1800, 1000, 400, 400)),  # visage au centre
+        ((4000, 3000), (0, 0, 500, 500)),  # visage collé en haut à gauche
+        ((4000, 3000), (3500, 2500, 500, 500)),  # visage collé en bas à droite
+        ((600, 800), (50, 50, 500, 500)),  # gros plan : le cadre doit rétrécir
     ],
 )
 def test_crop_around_face(img, face, ratio):
@@ -44,7 +44,7 @@ def test_default_crop(size):
 
 
 def test_import_photo_exif_and_size(tmp_path):
-    # image de bruit (incompressible) 4000×3000 avec EXIF orientation = 6 (90°)
+    # image de bruit (incompressible) 4000x3000 avec EXIF orientation = 6 (90°)
     rng = np.random.default_rng(0)
     img = Image.fromarray(rng.integers(0, 255, (3000, 4000, 3), dtype=np.uint8))
     exif = Image.Exif()

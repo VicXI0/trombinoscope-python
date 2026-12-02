@@ -1,7 +1,3 @@
-"""Boîte de dialogue d'export Word."""
-
-from __future__ import annotations
-
 from pathlib import Path
 
 from PyQt6.QtCore import QStandardPaths, QUrl
@@ -28,7 +24,7 @@ class ExportDialog(QDialog):
         self.project = project
         self.setWindowTitle("Exporter en Word")
 
-        self.title = QLineEdit(f"Trombinoscope — {project.name}")
+        self.title = QLineEdit(f"Trombinoscope - {project.name}")
         self.columns = QSpinBox()
         self.columns.setRange(1, 10)
         self.columns.setValue(project.columns)
@@ -41,7 +37,7 @@ class ExportDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Exporter…")
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Exporter...")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
 
@@ -55,11 +51,10 @@ class ExportDialog(QDialog):
 
     def _update_info(self) -> None:
         w, h = photo_size(self.columns.value(), self.project.ratio)
-        self.info.setText(f"Photos de {w:.1f} × {h:.1f} cm (A4 portrait)")
+        self.info.setText(f"Photos de {w:.1f} x {h:.1f} cm (A4 portrait)")
 
 
 def run_export(project: TrombiProject, parent=None) -> Path | None:
-    """Enchaîne : options d'export, choix du fichier, génération, ouverture."""
     if not project.students:
         QMessageBox.information(parent, "Exporter", "Le trombinoscope ne contient aucun étudiant.")
         return None

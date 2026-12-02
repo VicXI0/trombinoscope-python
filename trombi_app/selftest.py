@@ -1,12 +1,3 @@
-"""Auto-test sans interface : `trombinoscope --self-test`.
-
-Sert à vérifier un exécutable compilé : les fichiers de données sont-ils
-trouvés ? les bibliothèques fonctionnent-elles ? Rien n'est écrit dans les
-Documents de l'utilisateur (tout se passe dans un dossier temporaire).
-"""
-
-from __future__ import annotations
-
 import sys
 import tempfile
 from pathlib import Path

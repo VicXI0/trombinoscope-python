@@ -1,13 +1,3 @@
-"""Import des photos dans un thread séparé, pour ne pas figer l'interface.
-
-Le worker ne touche pas au modèle : il ne fait que le travail lourd (lecture,
-détection, compression) et renvoie des objets Photo via des signaux. Les
-signaux émis depuis un autre thread sont mis en file d'attente par Qt et les
-slots s'exécutent dans le thread de l'interface : pas d'accès concurrent.
-"""
-
-from __future__ import annotations
-
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
@@ -17,9 +7,9 @@ from ..model import Photo
 
 
 class ImportWorker(QObject):
-    progress = pyqtSignal(int, str)      # index, nom du fichier en cours
-    photo_ready = pyqtSignal(object)     # Photo
-    failed = pyqtSignal(str, str)        # fichier, message d'erreur
+    progress = pyqtSignal(int, str)
+    photo_ready = pyqtSignal(object)
+    failed = pyqtSignal(str, str)
     finished = pyqtSignal()
 
     def __init__(self, files: list[Path], originals_dir: Path, photos_dir: Path, ratio: float):
@@ -48,7 +38,6 @@ class ImportWorker(QObject):
 
 
 def start_import(worker: ImportWorker, parent: QObject) -> QThread:
-    """Lance ``worker.run`` dans un nouveau QThread et renvoie ce thread."""
     thread = QThread(parent)
     worker.moveToThread(thread)
     thread.started.connect(worker.run)

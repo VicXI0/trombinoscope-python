@@ -1,7 +1,3 @@
-"""Fenêtre principale : liste des trombinoscopes, création et ouverture."""
-
-from __future__ import annotations
-
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QHBoxLayout,
@@ -33,7 +29,7 @@ class MainWindow(QMainWindow):
         self.list = QListWidget()
         self.list.itemDoubleClicked.connect(self.open_selected)
 
-        new_btn = QPushButton("Nouveau…")
+        new_btn = QPushButton("Nouveau...")
         new_btn.clicked.connect(self.create_project)
         open_btn = QPushButton("Ouvrir")
         open_btn.clicked.connect(self.open_selected)
@@ -57,7 +53,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         help_menu = self.menuBar().addMenu("&Aide")
-        help_menu.addAction("À propos…", self.show_about)
+        help_menu.addAction("À propos...", self.show_about)
 
         self.refresh()
 
@@ -88,7 +84,7 @@ class MainWindow(QMainWindow):
         name = name.strip()
         reason = invalid_folder_name_reason(name)
         if reason is None and (paths.data_dir() / name).exists():
-            reason = f"Un trombinoscope « {name} » existe déjà."
+            reason = f"Un trombinoscope '{name}' existe déjà."
         if reason:
             QMessageBox.warning(self, "Nom invalide", reason)
             return
@@ -105,15 +101,15 @@ class MainWindow(QMainWindow):
         self.open_project(item.text())
 
     def open_project(self, name: str) -> None:
-        if name in self.open_windows:  # déjà ouvert : on le remet au premier plan
+        if name in self.open_windows:  # déjà ouvert
             win = self.open_windows[name]
             win.raise_()
             win.activateWindow()
             return
         try:
             project = TrombiProject.load(name)
-        except Exception as exc:  # fichier corrompu, ancienne version incompatible…
-            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir « {name} » :\n{exc}")
+        except Exception as exc:
+            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir '{name}' :\n{exc}")
             return
         win = ProjectWindow(project)
         win.closed.connect(lambda n=name: self.open_windows.pop(n, None))
@@ -121,7 +117,7 @@ class MainWindow(QMainWindow):
         win.show()
 
     def closeEvent(self, event):
-        # Fermer la fenêtre principale ferme (et donc sauvegarde) les trombis ouverts.
+        # ferme aussi les trombis ouverts (donc les sauvegarde)
         for win in list(self.open_windows.values()):
             win.close()
         super().closeEvent(event)

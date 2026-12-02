@@ -1,16 +1,3 @@
-"""Onglet « Organisation » : grille photo + nom, glisser-déposer pour échanger.
-
-Glisser-déposer dans Qt :
-1. ``mousePressEvent`` mémorise la position du clic ;
-2. ``mouseMoveEvent`` : si la souris s'est assez éloignée, on crée un
-   ``QDrag`` portant un ``QMimeData`` (ici l'indice de la case source) ;
-   ``drag.exec()`` bloque jusqu'au lâcher ;
-3. côté cible, ``dragEnterEvent`` accepte ou refuse selon le type MIME,
-   puis ``dropEvent`` lit les données et demande l'échange.
-"""
-
-from __future__ import annotations
-
 from PyQt6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QDrag
 from PyQt6.QtWidgets import (
@@ -34,9 +21,8 @@ THUMB_WIDTH = 130
 
 
 class SlotWidget(QFrame):
-    """Une case du trombinoscope : photo + « Prénom NOM »."""
 
-    swapRequested = pyqtSignal(int, int)  # case source, case cible
+    swapRequested = pyqtSignal(int, int)
 
     def __init__(self, index: int, student: Student | None, photo: Photo | None,
                  project: TrombiProject, parent=None):
@@ -79,7 +65,6 @@ class SlotWidget(QFrame):
         border = "2px solid #2f7fd8" if on else "1px solid #ccc"
         self.setStyleSheet(f"QFrame#slot {{ border: {border}; border-radius: 4px; background: white; }}")
 
-    # ------------------------------------------------------- source du drag
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self.has_photo:
             self._press_pos = event.position().toPoint()
@@ -87,7 +72,7 @@ class SlotWidget(QFrame):
     def mouseMoveEvent(self, event):
         if self._press_pos is None:
             return
-        # petit seuil pour ne pas démarrer un drag sur un simple clic
+        # sinon un simple clic lance le drag
         if (event.position().toPoint() - self._press_pos).manhattanLength() < QApplication.startDragDistance():
             return
         mime = QMimeData()
@@ -104,7 +89,6 @@ class SlotWidget(QFrame):
     def mouseReleaseEvent(self, event):
         self._press_pos = None
 
-    # ------------------------------------------------------- cible du drop
     def dragEnterEvent(self, event):
         if event.mimeData().hasFormat(MIME_TYPE) and event.source() is not self:
             event.acceptProposedAction()
@@ -141,7 +125,7 @@ class OrganisationTab(QWidget):
         top.addSpacing(20)
         top.addWidget(QLabel("Colonnes :"))
         top.addWidget(self.columns)
-        export_btn = QPushButton("Exporter en Word…")
+        export_btn = QPushButton("Exporter en Word...")
         export_btn.clicked.connect(self.exportRequested)
         top.addWidget(export_btn)
 
@@ -158,12 +142,10 @@ class OrganisationTab(QWidget):
         layout.addWidget(scroll, 1)
 
     def refresh(self) -> None:
-        while self.grid.count():  # on vide la grille
+        while self.grid.count():
             widget = self.grid.takeAt(0).widget()
             if widget is not None:
-                # deleteLater() et non delete : refresh() peut être appelé depuis
-                # le dropEvent, pendant le drag.exec() de la case source. On masque
-                # tout de suite pour ne pas voir l'ancienne case jusqu'à sa suppression.
+                # hide() sinon l'ancienne case reste affichée
                 widget.hide()
                 widget.deleteLater()
         slots = self.project.slots()

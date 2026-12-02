@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QSpinBox,
     QVBoxLayout,
@@ -121,6 +122,7 @@ class SlotWidget(QFrame):
 
 class OrganisationTab(QWidget):
     changed = pyqtSignal()
+    exportRequested = pyqtSignal()
 
     def __init__(self, project: TrombiProject, parent=None):
         super().__init__(parent)
@@ -139,6 +141,9 @@ class OrganisationTab(QWidget):
         top.addSpacing(20)
         top.addWidget(QLabel("Colonnes :"))
         top.addWidget(self.columns)
+        export_btn = QPushButton("Exporter en Word…")
+        export_btn.clicked.connect(self.exportRequested)
+        top.addWidget(export_btn)
 
         self.grid_host = QWidget()
         self.grid = QGridLayout(self.grid_host)

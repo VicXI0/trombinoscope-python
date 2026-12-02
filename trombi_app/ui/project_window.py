@@ -7,6 +7,7 @@ from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget
 
 from ..model import TrombiProject
+from .export_dialog import run_export
 from .organisation_tab import OrganisationTab
 from .photos_tab import PhotosTab
 from .students_tab import StudentsTab
@@ -32,6 +33,7 @@ class ProjectWindow(QMainWindow):
         self.photos_tab = PhotosTab(self.project)
         self.tabs.addTab(self.photos_tab, "Photos")
         self.organisation_tab = OrganisationTab(self.project)
+        self.organisation_tab.exportRequested.connect(self.export_word)
         self.tabs.addTab(self.organisation_tab, "Organisation")
         # La grille d'organisation dépend des étudiants et des photos :
         # on la reconstruit chaque fois qu'on affiche l'onglet.
@@ -47,11 +49,19 @@ class ProjectWindow(QMainWindow):
         save.setShortcut(QKeySequence.StandardKey.Save)
         save.triggered.connect(self.save)
         file_menu.addAction(save)
+        export = QAction("Exporter en Word…", self)
+        export.setShortcut("Ctrl+E")
+        export.triggered.connect(self.export_word)
+        file_menu.addAction(export)
         file_menu.addSeparator()
         close = QAction("Fermer", self)
         close.setShortcut(QKeySequence.StandardKey.Close)
         close.triggered.connect(self.close)
         file_menu.addAction(close)
+
+    def export_word(self) -> None:
+        if run_export(self.project, self):
+            self.organisation_tab.columns.setValue(self.project.columns)
 
     def save(self) -> bool:
         try:

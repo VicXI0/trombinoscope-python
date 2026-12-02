@@ -1,0 +1,62 @@
+"""Fenêtre d'un trombinoscope : onglets Étudiants / Photos / Organisation."""
+
+from __future__ import annotations
+
+from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget
+
+from ..model import TrombiProject
+
+
+class ProjectWindow(QMainWindow):
+    closed = pyqtSignal()
+
+    def __init__(self, project: TrombiProject):
+        super().__init__()
+        self.project = project
+        self.setWindowTitle(f"Trombinoscope — {project.name}")
+        self.resize(1000, 700)
+
+        self.tabs = QTabWidget()
+        self.setCentralWidget(self.tabs)
+        self._build_tabs()
+        self._build_menu()
+
+    def _build_tabs(self) -> None:
+        for title in ("Étudiants", "Photos", "Organisation"):
+            self.tabs.addTab(QLabel(f"Onglet « {title} » (à venir)"), title)
+
+    def _build_menu(self) -> None:
+        file_menu = self.menuBar().addMenu("&Fichier")
+        save = QAction("Enregistrer", self)
+        save.setShortcut(QKeySequence.StandardKey.Save)
+        save.triggered.connect(self.save)
+        file_menu.addAction(save)
+        file_menu.addSeparator()
+        close = QAction("Fermer", self)
+        close.setShortcut(QKeySequence.StandardKey.Close)
+        close.triggered.connect(self.close)
+        file_menu.addAction(close)
+
+    def save(self) -> bool:
+        try:
+            self.project.save()
+        except OSError as exc:
+            QMessageBox.critical(self, "Erreur", f"Sauvegarde impossible :\n{exc}")
+            return False
+        self.statusBar().showMessage("Enregistré", 2000)
+        return True
+
+    def closeEvent(self, event):
+        """Redéfinition de QWidget.closeEvent : Qt l'appelle quand la fenêtre
+        va se fermer (croix, Ctrl+W, fermeture de l'application)."""
+        if not self.save():
+            answer = QMessageBox.question(
+                self, "Fermer", "La sauvegarde a échoué. Fermer quand même ?"
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
+        self.closed.emit()
+        super().closeEvent(event)

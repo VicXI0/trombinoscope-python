@@ -2,7 +2,6 @@
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
 from ..imaging import import_photo
-from ..model import Photo
 
 
 class ImportWorker(QObject):
@@ -28,7 +27,7 @@ class ImportWorker(QObject):
                 break
             self.progress.emit(i, path.name)
             try:
-                photo: Photo = import_photo(path, self.originals_dir, self.photos_dir, self.ratio)
+                photo = import_photo(path, self.originals_dir, self.photos_dir, self.ratio)
             except Exception as exc:
                 self.failed.emit(path.name, str(exc))
             else:

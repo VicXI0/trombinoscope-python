@@ -168,7 +168,7 @@ class TrombiProject:
     def slots(self):
         # les étudiants (avec leur photo ou None) puis les photos pas attribuées
         self.sync_assignment()
-        result: list[tuple[Student | None, Photo | None]] = [
+        result = [
             (s, self.photo_by_filename(self.assignment.get(s.id, "")))
             for s in self.sorted_students()
         ]

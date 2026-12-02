@@ -9,7 +9,7 @@ def run():
     from . import paths
     from .version import get_version
 
-    checks: list[tuple[str, bool, str]] = []
+    checks = []
 
     def check(name, func):
         try:

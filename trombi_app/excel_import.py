@@ -37,8 +37,7 @@ def read_table(path):
     return pd.read_excel(path, dtype=str)
 
 
-def extract_students(
-    df, first_col, last_col):
+def extract_students(df, first_col, last_col):
     result = []
     for first, last in zip(df[first_col], df[last_col]):
         first = "" if pd.isna(first) else str(first).strip()

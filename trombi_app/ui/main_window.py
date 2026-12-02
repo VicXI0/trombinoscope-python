@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from .. import paths
+from ..version import get_version
 from ..model import PROJECT_FILE, TrombiProject
 from ..text import invalid_folder_name_reason
 from .project_window import ProjectWindow
@@ -55,7 +56,20 @@ class MainWindow(QMainWindow):
         central.setLayout(layout)
         self.setCentralWidget(central)
 
+        help_menu = self.menuBar().addMenu("&Aide")
+        help_menu.addAction("À propos…", self.show_about)
+
         self.refresh()
+
+    def show_about(self) -> None:
+        QMessageBox.about(
+            self,
+            "À propos",
+            f"<h3>Trombinoscope {get_version()}</h3>"
+            "<p>Création de trombinoscopes : import Excel, recadrage automatique "
+            "des photos, export Word.</p>"
+            f"<p>Données : {paths.data_dir()}</p>",
+        )
 
     def refresh(self) -> None:
         self.list.clear()

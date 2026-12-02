@@ -13,6 +13,33 @@ uv run main.py
 
 Les trombinoscopes sont enregistrés dans `Documents/trombi/<nom>/`.
 
+## Compilation (Windows)
+
+Prérequis : un compilateur C. Nuitka propose de télécharger MinGW64
+automatiquement ; sinon installer « Visual Studio Build Tools » (C++).
+
+```powershell
+uv sync
+uv run build/build_nuitka.py
+```
+
+Résultat : `dist\main.dist\trombinoscope.exe` (tout le dossier `main.dist` est
+nécessaire). En cas de plantage silencieux, recompiler avec console pour voir
+les erreurs :
+
+```powershell
+uv run build/build_nuitka.py --console
+```
+
+Les erreurs inattendues sont aussi enregistrées dans `Documents\trombi\erreurs.log`.
+
+Vérification rapide de l'exécutable compilé (version `--console`), sans
+interface : fichiers de données trouvés, détection OpenCV, Excel, export Word.
+
+```powershell
+dist\main.dist\trombinoscope.exe --self-test
+```
+
 ## Tests
 
 ```powershell

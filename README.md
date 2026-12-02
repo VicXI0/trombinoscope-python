@@ -16,7 +16,7 @@ Les trombinoscopes sont enregistrés dans `Documents/trombi/<nom>/`.
 ## Compilation (Windows)
 
 Prérequis : un compilateur C. Nuitka propose de télécharger MinGW64
-automatiquement ; sinon installer « Visual Studio Build Tools » (C++).
+automatiquement ; sinon installer Visual Studio Build Tools (C++).
 
 ```powershell
 uv sync

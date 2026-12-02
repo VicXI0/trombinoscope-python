@@ -7,6 +7,7 @@ from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget
 
 from ..model import TrombiProject
+from .photos_tab import PhotosTab
 from .students_tab import StudentsTab
 
 
@@ -27,8 +28,9 @@ class ProjectWindow(QMainWindow):
     def _build_tabs(self) -> None:
         self.students_tab = StudentsTab(self.project)
         self.tabs.addTab(self.students_tab, "Étudiants")
-        for title in ("Photos", "Organisation"):
-            self.tabs.addTab(QLabel(f"Onglet « {title} » (à venir)"), title)
+        self.photos_tab = PhotosTab(self.project)
+        self.tabs.addTab(self.photos_tab, "Photos")
+        self.tabs.addTab(QLabel("Onglet « Organisation » (à venir)"), "Organisation")
 
     def _build_menu(self) -> None:
         file_menu = self.menuBar().addMenu("&Fichier")
@@ -54,6 +56,10 @@ class ProjectWindow(QMainWindow):
     def closeEvent(self, event):
         """Redéfinition de QWidget.closeEvent : Qt l'appelle quand la fenêtre
         va se fermer (croix, Ctrl+W, fermeture de l'application)."""
+        if self.photos_tab.is_importing():
+            QMessageBox.information(self, "Fermer", "Attendez la fin de l'import des photos.")
+            event.ignore()
+            return
         if not self.save():
             answer = QMessageBox.question(
                 self, "Fermer", "La sauvegarde a échoué. Fermer quand même ?"

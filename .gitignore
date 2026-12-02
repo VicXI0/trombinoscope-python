@@ -12,3 +12,4 @@ wheels/
 # macOS / IDE
 .DS_Store
 .pytest_cache/
+.venv.nosync

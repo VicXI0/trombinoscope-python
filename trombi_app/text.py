@@ -2,17 +2,17 @@ import re
 import unicodedata
 
 
-def strip_accents(text: str) -> str:
+def strip_accents(text):
     # NFD sépare lettre et accent (é = e + accent), puis on enlève les accents (catégorie Mn)
     decomposed = unicodedata.normalize("NFD", text)
     return "".join(c for c in decomposed if unicodedata.category(c) != "Mn")
 
 
-def normalize(text: str) -> str:
+def normalize(text):
     return re.sub(r"[^a-z0-9]", "", strip_accents(str(text)).casefold())
 
 
-def sort_key(text: str) -> str:
+def sort_key(text):
     return strip_accents(text).casefold()
 
 
@@ -24,7 +24,7 @@ _RESERVED_NAMES = {
 }
 
 
-def invalid_folder_name_reason(name: str) -> str | None:
+def invalid_folder_name_reason(name):
     # renvoie None si le nom est ok, sinon le message d'erreur
     if not name.strip():
         return "Le nom ne peut pas être vide."

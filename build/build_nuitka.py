@@ -9,12 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def project_version() -> str:
+def project_version():
     with open(ROOT / "pyproject.toml", "rb") as f:
         return tomllib.load(f)["project"]["version"]
 
 
-def nuitka_command(console: bool) -> list[str]:
+def nuitka_command(console):
     version = project_version()
     cmd = [
         sys.executable, "-m", "nuitka",
@@ -52,7 +52,7 @@ def nuitka_command(console: bool) -> list[str]:
     return cmd
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description="Compile le trombinoscope avec Nuitka")
     parser.add_argument("--console", action="store_true", help="garder une console (débogage)")
     args = parser.parse_args()

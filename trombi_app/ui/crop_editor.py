@@ -1,4 +1,3 @@
-from PIL import Image
 from PyQt6.QtCore import QPointF, QRectF, QSizeF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
@@ -12,7 +11,6 @@ from PyQt6.QtWidgets import (
 )
 
 from ..imaging import auto_crop, default_crop
-from ..model import Box
 from .common import pil_to_qimage
 
 HANDLE = 10
@@ -22,30 +20,30 @@ MIN_SIZE = 40
 class CropWidget(QWidget):
     cropChanged = pyqtSignal()
 
-    def __init__(self, image: Image.Image, crop: Box, ratio: float, parent=None):
+    def __init__(self, image, crop, ratio, parent=None):
         super().__init__(parent)
         self.pixmap = QPixmap.fromImage(pil_to_qimage(image))
         self.img_w, self.img_h = image.width, image.height
         self.ratio = ratio
         self.crop = QRectF(*crop)
-        self._mode: str | None = None  # "move" ou "resize"
+        self._mode = None  # "move" ou "resize"
         self._grab = QPointF()
         self._anchor = QPointF()
         self._dir = (1, 1)
         self.setMouseTracking(True)  # pour changer le curseur au survol
         self.setMinimumSize(400, 400)
 
-    def _scale_offset(self) -> tuple[float, float, float]:
+    def _scale_offset(self):
         scale = min(self.width() / self.img_w, self.height() / self.img_h)
         ox = (self.width() - self.img_w * scale) / 2
         oy = (self.height() - self.img_h * scale) / 2
         return scale, ox, oy
 
-    def to_image(self, p: QPointF) -> QPointF:
+    def to_image(self, p):
         s, ox, oy = self._scale_offset()
         return QPointF((p.x() - ox) / s, (p.y() - oy) / s)
 
-    def to_widget_rect(self, r: QRectF) -> QRectF:
+    def to_widget_rect(self, r):
         s, ox, oy = self._scale_offset()
         return QRectF(ox + r.x() * s, oy + r.y() * s, r.width() * s, r.height() * s)
 
@@ -77,10 +75,10 @@ class CropWidget(QWidget):
             painter.drawRect(QRectF(corner.x() - HANDLE / 2, corner.y() - HANDLE / 2, HANDLE, HANDLE))
 
     @staticmethod
-    def _corners(r: QRectF) -> list[QPointF]:
+    def _corners(r):
         return [r.topLeft(), r.topRight(), r.bottomLeft(), r.bottomRight()]
 
-    def _hit_corner(self, pos: QPointF) -> int | None:
+    def _hit_corner(self, pos):
         for i, c in enumerate(self._corners(self.to_widget_rect(self.crop))):
             if abs(pos.x() - c.x()) <= HANDLE and abs(pos.y() - c.y()) <= HANDLE:
                 return i
@@ -144,15 +142,15 @@ class CropWidget(QWidget):
         self.update()
         self.cropChanged.emit()
 
-    def _size(self, w: float) -> QSizeF:
+    def _size(self, w):
         return QSizeF(w, w / self.ratio)
 
-    def _clamp_position(self) -> None:
+    def _clamp_position(self):
         x = max(0.0, min(self.crop.x(), self.img_w - self.crop.width()))
         y = max(0.0, min(self.crop.y(), self.img_h - self.crop.height()))
         self.crop.moveTo(x, y)
 
-    def _resize_to(self, p: QPointF) -> None:
+    def _resize_to(self, p):
         ax, ay = self._anchor.x(), self._anchor.y()
         dx, dy = self._dir
         # avec max() on pouvait pas réduire en tirant dans un seul sens
@@ -169,12 +167,12 @@ class CropWidget(QWidget):
         y = ay if dy > 0 else ay - h
         self.crop = QRectF(x, y, w, h)
 
-    def set_crop(self, box: Box) -> None:
+    def set_crop(self, box):
         self.crop = QRectF(*box)
         self.update()
         self.cropChanged.emit()
 
-    def box(self) -> Box:
+    def box(self):
         h = min(self.img_h, round(self.crop.height()))
         w = min(self.img_w, round(h * self.ratio))
         x = max(0, min(round(self.crop.x()), self.img_w - w))
@@ -183,7 +181,7 @@ class CropWidget(QWidget):
 
 
 class CropDialog(QDialog):
-    def __init__(self, image: Image.Image, crop: Box, ratio: float, title: str, parent=None):
+    def __init__(self, image, crop, ratio, title, parent=None):
         super().__init__(parent)
         self.setWindowTitle(f"Recadrer - {title}")
         self.resize(900, 750)
@@ -221,15 +219,15 @@ class CropDialog(QDialog):
         layout.addLayout(bottom)
         self._update_info()
 
-    def _auto(self) -> None:
+    def _auto(self):
         crop, _face, count = auto_crop(self.image, self.ratio)
         self.editor.set_crop(crop)
         if count == 0:
             self.info.setText("Aucun visage détecté : cadre par défaut.")
 
-    def _update_info(self) -> None:
+    def _update_info(self):
         x, y, w, h = self.editor.box()
         self.info.setText(f"Cadre : {w}x{h} px à ({x}, {y})")
 
-    def box(self) -> Box:
+    def box(self):
         return self.editor.box()

@@ -2,7 +2,6 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget
 
-from ..model import TrombiProject
 from .export_dialog import run_export
 from .organisation_tab import OrganisationTab
 from .photos_tab import PhotosTab
@@ -12,7 +11,7 @@ from .students_tab import StudentsTab
 class ProjectWindow(QMainWindow):
     closed = pyqtSignal()
 
-    def __init__(self, project: TrombiProject):
+    def __init__(self, project):
         super().__init__()
         self.project = project
         self.setWindowTitle(f"Trombinoscope - {project.name}")
@@ -23,7 +22,7 @@ class ProjectWindow(QMainWindow):
         self._build_tabs()
         self._build_menu()
 
-    def _build_tabs(self) -> None:
+    def _build_tabs(self):
         self.students_tab = StudentsTab(self.project)
         self.tabs.addTab(self.students_tab, "Étudiants")
         self.photos_tab = PhotosTab(self.project)
@@ -34,11 +33,11 @@ class ProjectWindow(QMainWindow):
         # on recharge la grille à chaque fois qu'on va sur l'onglet
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-    def _on_tab_changed(self, index: int) -> None:
+    def _on_tab_changed(self, index):
         if self.tabs.widget(index) is self.organisation_tab:
             self.organisation_tab.refresh()
 
-    def _build_menu(self) -> None:
+    def _build_menu(self):
         file_menu = self.menuBar().addMenu("&Fichier")
         save = QAction("Enregistrer", self)
         save.setShortcut(QKeySequence.StandardKey.Save)
@@ -54,11 +53,11 @@ class ProjectWindow(QMainWindow):
         close.triggered.connect(self.close)
         file_menu.addAction(close)
 
-    def export_word(self) -> None:
+    def export_word(self):
         if run_export(self.project, self):
             self.organisation_tab.columns.setValue(self.project.columns)
 
-    def save(self) -> bool:
+    def save(self):
         try:
             self.project.save()
         except OSError as exc:

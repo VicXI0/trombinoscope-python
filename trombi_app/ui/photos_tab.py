@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ..imaging import IMAGE_EXTENSIONS, is_image, load_oriented, recrop_for_ratio, render_crop
-from ..model import PHOTO_FORMATS, Photo, TrombiProject
+from ..model import PHOTO_FORMATS
 from ..text import sort_key
 from .common import load_pixmap
 from .crop_editor import CropDialog
@@ -31,7 +31,7 @@ LIST_ICON = QSize(48, 64)
 GRID_ICON = QSize(120, 160)
 
 
-def photo_status(photo: Photo) -> str:
+def photo_status(photo):
     if photo.faces_found == 0:
         return "aucun visage détecté"
     if photo.faces_found > 1:
@@ -42,11 +42,11 @@ def photo_status(photo: Photo) -> str:
 class PhotosTab(QWidget):
     changed = pyqtSignal()
 
-    def __init__(self, project: TrombiProject, parent=None):
+    def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
         self._thread = None
-        self._worker: ImportWorker | None = None
+        self._worker = None
 
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -110,10 +110,10 @@ class PhotosTab(QWidget):
         layout.addWidget(splitter, 1)
         self.refresh()
 
-    def sorted_photos(self) -> list[Photo]:
+    def sorted_photos(self):
         return sorted(self.project.photos, key=lambda p: sort_key(p.filename))
 
-    def _make_item(self, photo: Photo) -> QListWidgetItem:
+    def _make_item(self, photo):
         grid = self.list.viewMode() == QListWidget.ViewMode.IconMode
         text = photo.filename if grid else f"{photo.filename}\n{photo_status(photo)}"
         item = QListWidgetItem(text)
@@ -125,7 +125,7 @@ class PhotosTab(QWidget):
             item.setToolTip("À vérifier : " + photo_status(photo))
         return item
 
-    def refresh(self) -> None:
+    def refresh(self):
         selected = {i.data(Qt.ItemDataRole.UserRole) for i in self.list.selectedItems()}
         current = self.list.currentItem()
         current_name = current.data(Qt.ItemDataRole.UserRole) if current else None
@@ -146,15 +146,15 @@ class PhotosTab(QWidget):
             f"{n} photo(s)" + (f" - {missing} sans visage détecté" if missing else "")
         )
 
-    def selected_photos(self) -> list[Photo]:
+    def selected_photos(self):
         names = [i.data(Qt.ItemDataRole.UserRole) for i in self.list.selectedItems()]
         return [p for p in (self.project.photo_by_filename(n) for n in names) if p]
 
-    def current_photo(self) -> Photo | None:
+    def current_photo(self):
         item = self.list.currentItem()
         return self.project.photo_by_filename(item.data(Qt.ItemDataRole.UserRole)) if item else None
 
-    def set_grid_view(self, grid: bool) -> None:
+    def set_grid_view(self, grid):
         if grid:
             self.list.setViewMode(QListWidget.ViewMode.IconMode)
             self.list.setIconSize(GRID_ICON)
@@ -170,7 +170,7 @@ class PhotosTab(QWidget):
             self.view_btn.setText("Vue grille")
         self.refresh()
 
-    def update_preview(self) -> None:
+    def update_preview(self):
         photo = self.current_photo()
         self.crop_btn.setEnabled(photo is not None)
         if photo is None:
@@ -191,7 +191,7 @@ class PhotosTab(QWidget):
         super().resizeEvent(event)
         self.update_preview()
 
-    def edit_current(self) -> None:
+    def edit_current(self):
         photo = self.current_photo()
         if photo is None:
             return
@@ -208,7 +208,7 @@ class PhotosTab(QWidget):
         self.refresh()
         self.changed.emit()
 
-    def change_format(self, label: str) -> None:
+    def change_format(self, label):
         ratio = PHOTO_FORMATS[label]
         if abs(ratio - self.project.ratio) < 1e-6:
             return
@@ -238,7 +238,7 @@ class PhotosTab(QWidget):
         self.refresh()
         self.changed.emit()
 
-    def import_folder(self) -> None:
+    def import_folder(self):
         folder = QFileDialog.getExistingDirectory(self, "Dossier de photos")
         if folder:
             files = sorted(
@@ -250,16 +250,16 @@ class PhotosTab(QWidget):
                 return
             self.start_import(files)
 
-    def add_photos(self) -> None:
+    def add_photos(self):
         patterns = " ".join(f"*{e}" for e in sorted(IMAGE_EXTENSIONS))
         files, _ = QFileDialog.getOpenFileNames(self, "Ajouter des photos", "", f"Images ({patterns})")
         if files:
             self.start_import([Path(f) for f in files])
 
-    def start_import(self, files: list[Path]) -> None:
+    def start_import(self, files):
         if self._thread is not None:
             return
-        self._errors: list[str] = []
+        self._errors = []
         self._imported = 0
         self._progress = QProgressDialog("Import des photos...", "Annuler", 0, len(files), self)
         self._progress.setWindowTitle("Import")
@@ -278,15 +278,15 @@ class PhotosTab(QWidget):
         self._worker = worker
         self._thread = start_import(worker, self)
 
-    def _on_progress(self, index: int, name: str) -> None:
+    def _on_progress(self, index, name):
         self._progress.setLabelText(f"Import de {name}...")
         self._progress.setValue(index)
 
-    def _on_photo_ready(self, photo: Photo) -> None:
+    def _on_photo_ready(self, photo):
         self.project.photos.append(photo)
         self._imported += 1
 
-    def _on_finished(self) -> None:
+    def _on_finished(self):
         self._progress.setValue(self._progress.maximum())
         self._progress.close()
         self._thread = None
@@ -298,10 +298,10 @@ class PhotosTab(QWidget):
             msg += "\n\nErreurs :\n" + "\n".join(self._errors[:10])
         QMessageBox.information(self, "Import terminé", msg)
 
-    def is_importing(self) -> bool:
+    def is_importing(self):
         return self._thread is not None
 
-    def delete_selected(self) -> None:
+    def delete_selected(self):
         photos = self.selected_photos()
         if not photos:
             return

@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 
 
-def run() -> int:
+def run():
     from PIL import Image
 
     from . import paths
@@ -11,7 +11,7 @@ def run() -> int:
 
     checks: list[tuple[str, bool, str]] = []
 
-    def check(name: str, func) -> None:
+    def check(name, func):
         try:
             detail = func()
             checks.append((name, True, str(detail or "")))
@@ -19,7 +19,7 @@ def run() -> int:
             checks.append((name, False, f"{type(exc).__name__}: {exc}"))
 
     check("version", get_version)
-    def exists(path: Path) -> Path:
+    def exists(path):
         if not path.exists():
             raise FileNotFoundError(path)
         return path

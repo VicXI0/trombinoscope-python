@@ -11,7 +11,7 @@ ORIGINALS_DIR = "originaux"
 PHOTOS_DIR = "photos"
 
 # ratio largeur / hauteur
-PHOTO_FORMATS: dict[str, float] = {
+PHOTO_FORMATS = {
     "Portrait 3:4": 3 / 4,
     "Identité 35x45 mm": 35 / 45,
     "Carré 1:1": 1.0,
@@ -28,11 +28,11 @@ class Student:
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
     @property
-    def display_name(self) -> str:
+    def display_name(self):
         return f"{self.first_name} {self.last_name.upper()}".strip()
 
     @property
-    def sort_key(self) -> tuple[str, str]:
+    def sort_key(self):
         return (sort_key(self.last_name), sort_key(self.first_name))
 
 
@@ -57,36 +57,36 @@ class TrombiProject:
         "columns": lambda: 5,
     }
 
-    def __init__(self, name: str, base_dir: Path | None = None):
+    def __init__(self, name, base_dir=None):
         self.name = name
         self.base_dir = Path(base_dir) if base_dir else None
-        self.students: list[Student] = []
-        self.photos: list[Photo] = []
+        self.students = []
+        self.photos = []
         # id étudiant -> nom de la photo
         # si un étudiant n'y est pas, il prend la prochaine photo libre
-        self.assignment: dict[str, str] = {}
-        self.ratio: float = DEFAULT_RATIO
-        self.columns: int = 5
+        self.assignment = {}
+        self.ratio = DEFAULT_RATIO
+        self.columns = 5
 
     @property
-    def folder(self) -> Path:
+    def folder(self):
         return (self.base_dir or paths.data_dir()) / self.name
 
     @property
-    def originals_dir(self) -> Path:
+    def originals_dir(self):
         return self.folder / ORIGINALS_DIR
 
     @property
-    def photos_dir(self) -> Path:
+    def photos_dir(self):
         return self.folder / PHOTOS_DIR
 
-    def photo_path(self, photo: Photo) -> Path:
+    def photo_path(self, photo):
         return self.photos_dir / photo.filename
 
-    def original_path(self, photo: Photo) -> Path:
+    def original_path(self, photo):
         return self.originals_dir / photo.original_filename
 
-    def save(self) -> Path:
+    def save(self):
         self.folder.mkdir(parents=True, exist_ok=True)
         target = self.folder / PROJECT_FILE
         tmp = target.with_suffix(".tmp")
@@ -96,7 +96,7 @@ class TrombiProject:
         return target
 
     @classmethod
-    def load(cls, name: str, base_dir: Path | None = None) -> "TrombiProject":
+    def load(cls, name, base_dir=None):
         folder = (Path(base_dir) if base_dir else paths.data_dir()) / name
         with open(folder / PROJECT_FILE, "rb") as f:
             project = pickle.load(f)
@@ -118,22 +118,22 @@ class TrombiProject:
         state.setdefault("base_dir", None)
         self.__dict__.update(state)
 
-    def add_student(self, first_name: str, last_name: str) -> Student:
+    def add_student(self, first_name, last_name):
         student = Student(first_name.strip(), last_name.strip())
         self.students.append(student)
         return student
 
-    def remove_student(self, student: Student) -> None:
+    def remove_student(self, student):
         self.students.remove(student)
         self.assignment.pop(student.id, None)
 
-    def sorted_students(self) -> list[Student]:
+    def sorted_students(self):
         return sorted(self.students, key=lambda s: s.sort_key)
 
-    def photo_by_filename(self, filename: str) -> Photo | None:
+    def photo_by_filename(self, filename):
         return next((p for p in self.photos if p.filename == filename), None)
 
-    def remove_photo(self, photo: Photo, delete_files: bool = True) -> None:
+    def remove_photo(self, photo, delete_files=True):
         self.photos.remove(photo)
         for sid, fname in list(self.assignment.items()):
             if fname == photo.filename:
@@ -142,7 +142,7 @@ class TrombiProject:
             for p in (self.photo_path(photo), self.original_path(photo)):
                 p.unlink(missing_ok=True)
 
-    def sync_assignment(self) -> None:
+    def sync_assignment(self):
         # enlève ce qui n'existe plus et donne les photos libres aux étudiants qui n'en ont pas
         student_ids = {s.id for s in self.students}
         filenames = {p.filename for p in self.photos}
@@ -158,14 +158,14 @@ class TrombiProject:
             if student.id not in self.assignment:
                 self.assignment[student.id] = free.pop(0)
 
-    def unassigned_photos(self) -> list[Photo]:
+    def unassigned_photos(self):
         used = set(self.assignment.values())
         return sorted(
             (p for p in self.photos if p.filename not in used),
             key=lambda p: sort_key(p.filename),
         )
 
-    def slots(self) -> list[tuple[Student | None, Photo | None]]:
+    def slots(self):
         # les étudiants (avec leur photo ou None) puis les photos pas attribuées
         self.sync_assignment()
         result: list[tuple[Student | None, Photo | None]] = [
@@ -175,7 +175,7 @@ class TrombiProject:
         result += [(None, p) for p in self.unassigned_photos()]
         return result
 
-    def swap_slots(self, a: int, b: int) -> None:
+    def swap_slots(self, a, b):
         slots = self.slots()
         (sa, pa), (sb, pb) = slots[a], slots[b]
         if sa is None and sb is None:

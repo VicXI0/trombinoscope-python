@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Trombinoscope")
         self.resize(480, 420)
-        self.open_windows: dict[str, ProjectWindow] = {}
+        self.open_windows = {}
 
         self.list = QListWidget()
         self.list.itemDoubleClicked.connect(self.open_selected)
@@ -57,7 +57,7 @@ class MainWindow(QMainWindow):
 
         self.refresh()
 
-    def show_about(self) -> None:
+    def show_about(self):
         QMessageBox.about(
             self,
             "À propos",
@@ -67,7 +67,7 @@ class MainWindow(QMainWindow):
             f"<p>Données : {paths.data_dir()}</p>",
         )
 
-    def refresh(self) -> None:
+    def refresh(self):
         self.list.clear()
         root = paths.data_dir()
         names = sorted(
@@ -77,7 +77,7 @@ class MainWindow(QMainWindow):
         for name in names:
             self.list.addItem(QListWidgetItem(name))
 
-    def create_project(self) -> None:
+    def create_project(self):
         name, ok = QInputDialog.getText(self, "Nouveau trombinoscope", "Nom :")
         if not ok:
             return
@@ -93,14 +93,14 @@ class MainWindow(QMainWindow):
         self.refresh()
         self.open_project(name)
 
-    def open_selected(self, *_args) -> None:
+    def open_selected(self, *_args):
         item = self.list.currentItem()
         if item is None:
             QMessageBox.information(self, "Ouvrir", "Sélectionnez un trombinoscope.")
             return
         self.open_project(item.text())
 
-    def open_project(self, name: str) -> None:
+    def open_project(self, name):
         if name in self.open_windows:  # déjà ouvert
             win = self.open_windows[name]
             win.raise_()

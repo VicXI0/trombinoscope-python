@@ -1,4 +1,4 @@
-def _install_error_handler() -> None:
+def _install_error_handler():
     # pas de console dans l'exe, donc on écrit les erreurs dans un fichier
     import sys
     import traceback
@@ -24,7 +24,7 @@ def _install_error_handler() -> None:
     sys.excepthook = handler
 
 
-def main() -> None:
+def main():
     import sys
 
     if "--self-test" in sys.argv:

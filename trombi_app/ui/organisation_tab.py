@@ -13,7 +13,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..model import Photo, Student, TrombiProject
 from .common import load_pixmap
 
 MIME_TYPE = "application/x-trombi-slot"
@@ -21,15 +20,13 @@ THUMB_WIDTH = 130
 
 
 class SlotWidget(QFrame):
-
     swapRequested = pyqtSignal(int, int)
 
-    def __init__(self, index: int, student: Student | None, photo: Photo | None,
-                 project: TrombiProject, parent=None):
+    def __init__(self, index, student, photo, project, parent=None):
         super().__init__(parent)
         self.index = index
         self.has_photo = photo is not None
-        self._press_pos: QPoint | None = None
+        self._press_pos = None
         self.setAcceptDrops(True)
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.setObjectName("slot")
@@ -61,7 +58,7 @@ class SlotWidget(QFrame):
         layout.addWidget(self.image, alignment=Qt.AlignmentFlag.AlignHCenter)
         layout.addWidget(name)
 
-    def _set_highlight(self, on: bool) -> None:
+    def _set_highlight(self, on):
         border = "2px solid #2f7fd8" if on else "1px solid #ccc"
         self.setStyleSheet(f"QFrame#slot {{ border: {border}; border-radius: 4px; background: white; }}")
 
@@ -108,7 +105,7 @@ class OrganisationTab(QWidget):
     changed = pyqtSignal()
     exportRequested = pyqtSignal()
 
-    def __init__(self, project: TrombiProject, parent=None):
+    def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
 
@@ -141,7 +138,7 @@ class OrganisationTab(QWidget):
         layout.addLayout(top)
         layout.addWidget(scroll, 1)
 
-    def refresh(self) -> None:
+    def refresh(self):
         while self.grid.count():
             widget = self.grid.takeAt(0).widget()
             if widget is not None:
@@ -165,14 +162,14 @@ class OrganisationTab(QWidget):
             parts.append(f"{extra} photo(s) non attribuée(s)")
         self.summary.setText(", ".join(parts))
 
-    def swap(self, source: int, target: int) -> None:
+    def swap(self, source, target):
         if source == target:
             return
         self.project.swap_slots(source, target)
         self.refresh()
         self.changed.emit()
 
-    def _on_columns_changed(self, value: int) -> None:
+    def _on_columns_changed(self, value):
         self.project.columns = value
         self.refresh()
         self.changed.emit()

@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
@@ -12,7 +11,7 @@ class ImportWorker(QObject):
     failed = pyqtSignal(str, str)
     finished = pyqtSignal()
 
-    def __init__(self, files: list[Path], originals_dir: Path, photos_dir: Path, ratio: float):
+    def __init__(self, files, originals_dir, photos_dir, ratio):
         super().__init__()
         self.files = files
         self.originals_dir = originals_dir
@@ -20,10 +19,10 @@ class ImportWorker(QObject):
         self.ratio = ratio
         self._cancelled = False
 
-    def cancel(self) -> None:
+    def cancel(self):
         self._cancelled = True
 
-    def run(self) -> None:
+    def run(self):
         for i, path in enumerate(self.files):
             if self._cancelled:
                 break
@@ -37,7 +36,7 @@ class ImportWorker(QObject):
         self.finished.emit()
 
 
-def start_import(worker: ImportWorker, parent: QObject) -> QThread:
+def start_import(worker, parent):
     thread = QThread(parent)
     worker.moveToThread(thread)
     thread.started.connect(worker.run)

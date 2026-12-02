@@ -1,4 +1,3 @@
-from pathlib import Path
 
 import pandas as pd
 
@@ -11,7 +10,7 @@ LAST_NAME_HEADERS = [
 ]
 
 
-def _find(headers: list[str], candidates: list[str], exclude: set[str]) -> str | None:
+def _find(headers, candidates, exclude):
     normalized = {h: normalize(h) for h in headers if h not in exclude}
     # d'abord le nom exact
     for cand in candidates:
@@ -26,7 +25,7 @@ def _find(headers: list[str], candidates: list[str], exclude: set[str]) -> str |
     return None
 
 
-def detect_columns(headers: list[str]) -> tuple[str | None, str | None]:
+def detect_columns(headers):
     # on cherche le prénom en premier sinon "prenom" est pris pour "nom"
     headers = [str(h) for h in headers]
     first = _find(headers, FIRST_NAME_HEADERS, exclude=set())
@@ -34,13 +33,12 @@ def detect_columns(headers: list[str]) -> tuple[str | None, str | None]:
     return first, last
 
 
-def read_table(path: str | Path) -> pd.DataFrame:
+def read_table(path):
     return pd.read_excel(path, dtype=str)
 
 
 def extract_students(
-    df: pd.DataFrame, first_col: str, last_col: str
-) -> list[tuple[str, str]]:
+    df, first_col, last_col):
     result = []
     for first, last in zip(df[first_col], df[last_col]):
         first = "" if pd.isna(first) else str(first).strip()

@@ -9,7 +9,6 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from .model import TrombiProject
 
 PAGE_W, PAGE_H = 21.0, 29.7  # A4 en cm
 MARGIN = 1.5
@@ -18,7 +17,7 @@ TITLE_HEIGHT = 2.5
 NAME_HEIGHT = 1.0
 
 
-def photo_size(columns: int, ratio: float) -> tuple[float, float]:
+def photo_size(columns, ratio):
     # largeur dispo / nb de colonnes, et on limite la hauteur si ça dépasse la page
     usable_w = PAGE_W - 2 * MARGIN
     usable_h = PAGE_H - 2 * MARGIN - TITLE_HEIGHT
@@ -31,14 +30,14 @@ def photo_size(columns: int, ratio: float) -> tuple[float, float]:
     return width, height
 
 
-def _keep_row_together(row) -> None:
+def _keep_row_together(row):
     # pas d'option pour ça dans python-docx, il faut passer par le xml
     tr_pr = row._tr.get_or_add_trPr()
     cant_split = OxmlElement("w:cantSplit")
     tr_pr.append(cant_split)
 
 
-def _set_cell_margins(table, left_right_cm: float) -> None:
+def _set_cell_margins(table, left_right_cm):
     tbl_pr = table._tbl.tblPr
     margins = OxmlElement("w:tblCellMar")
     for side in ("left", "right"):
@@ -49,8 +48,7 @@ def _set_cell_margins(table, left_right_cm: float) -> None:
     tbl_pr.append(margins)
 
 
-def export_docx(project: TrombiProject, path: str | Path, title: str,
-                columns: int | None = None, include_date: bool = True) -> Path:
+def export_docx(project, path, title, columns=None, include_date=True):
     columns = columns or project.columns
     path = Path(path)
     doc = Document()

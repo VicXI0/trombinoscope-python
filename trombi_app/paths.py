@@ -7,7 +7,7 @@ ASSETS_DIR = PACKAGE_DIR / "assets"
 ICON_PATH = ASSETS_DIR / "icon.png"
 
 
-def data_dir() -> Path:
+def data_dir():
     # TROMBI_DATA_DIR sert pour les tests
     override = os.environ.get("TROMBI_DATA_DIR")
     if override:
@@ -23,11 +23,11 @@ def data_dir() -> Path:
     return root
 
 
-def log_path() -> Path:
+def log_path():
     return data_dir() / "erreurs.log"
 
 
-def haarcascade_path() -> Path:
+def haarcascade_path():
     bundled = ASSETS_DIR / "haarcascade_frontalface_default.xml"
     if bundled.exists():
         return bundled

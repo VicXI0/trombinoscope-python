@@ -15,11 +15,10 @@ from PyQt6.QtWidgets import (
 )
 
 from ..export_docx import export_docx, photo_size
-from ..model import TrombiProject
 
 
 class ExportDialog(QDialog):
-    def __init__(self, project: TrombiProject, parent=None):
+    def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
         self.setWindowTitle("Exporter en Word")
@@ -49,12 +48,12 @@ class ExportDialog(QDialog):
         form.addRow(buttons)
         self._update_info()
 
-    def _update_info(self) -> None:
+    def _update_info(self):
         w, h = photo_size(self.columns.value(), self.project.ratio)
         self.info.setText(f"Photos de {w:.1f} x {h:.1f} cm (A4 portrait)")
 
 
-def run_export(project: TrombiProject, parent=None) -> Path | None:
+def run_export(project, parent=None):
     if not project.students:
         QMessageBox.information(parent, "Exporter", "Le trombinoscope ne contient aucun étudiant.")
         return None

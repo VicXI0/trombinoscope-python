@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from . import paths
-from .model import Box, Photo
+from .model import Photo
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 MAX_BYTES = 400_000
@@ -21,11 +21,11 @@ FACE_WIDTH_FACTOR = 1.8
 FACE_CENTER_Y = 0.42  # visage à 42% du haut
 
 
-def is_image(path: Path) -> bool:
+def is_image(path):
     return path.suffix.lower() in IMAGE_EXTENSIONS
 
 
-def load_oriented(path: str | Path) -> Image.Image:
+def load_oriented(path):
     # exif_transpose sinon les photos de téléphone sont couchées
     with Image.open(path) as img:
         img = ImageOps.exif_transpose(img)
@@ -33,14 +33,14 @@ def load_oriented(path: str | Path) -> Image.Image:
 
 
 @lru_cache(maxsize=1)
-def _classifier() -> cv2.CascadeClassifier:
+def _classifier():
     classifier = cv2.CascadeClassifier(str(paths.haarcascade_path()))
     if classifier.empty():
         raise RuntimeError(f"Classifieur introuvable : {paths.haarcascade_path()}")
     return classifier
 
 
-def detect_faces(img: Image.Image) -> list[Box]:
+def detect_faces(img):
     scale = min(1.0, DETECTION_SIZE / max(img.size))
     small = img if scale == 1.0 else img.resize(
         (round(img.width * scale), round(img.height * scale)), Image.Resampling.BILINEAR
@@ -58,8 +58,7 @@ def detect_faces(img: Image.Image) -> list[Box]:
     return sorted(boxes, key=lambda b: b[2] * b[3], reverse=True)
 
 
-def _place(cx: float, cy_top: float, w: float, h: float, img_w: int, img_h: int,
-           ratio: float) -> Box:
+def _place(cx, cy_top, w, h, img_w, img_h, ratio):
     # réduit le cadre s'il est plus grand que l'image puis le recale dedans
     shrink = min(1.0, img_w / w, img_h / h)
     h = h * shrink
@@ -73,7 +72,7 @@ def _place(cx: float, cy_top: float, w: float, h: float, img_w: int, img_h: int,
     return (x, y, w_i, h_i)
 
 
-def crop_around_face(face: Box, img_w: int, img_h: int, ratio: float) -> Box:
+def crop_around_face(face, img_w, img_h, ratio):
     fx, fy, fw, fh = face
     h = fh * FACE_HEIGHT_FACTOR
     w = h * ratio
@@ -86,14 +85,14 @@ def crop_around_face(face: Box, img_w: int, img_h: int, ratio: float) -> Box:
     return _place(cx, cy - h * shrink * FACE_CENTER_Y, w, h, img_w, img_h, ratio)
 
 
-def default_crop(img_w: int, img_h: int, ratio: float) -> Box:
+def default_crop(img_w, img_h, ratio):
     # pas de visage : le plus grand cadre possible, un peu vers le haut
     h = min(img_h, img_w / ratio)
     w = h * ratio
     return _place(img_w / 2, (img_h - h) * 0.3, w, h, img_w, img_h, ratio)
 
 
-def auto_crop(img: Image.Image, ratio: float) -> tuple[Box, Box | None, int]:
+def auto_crop(img, ratio):
     # si plusieurs visages on prend le plus grand
     faces = detect_faces(img)
     if faces:
@@ -101,14 +100,14 @@ def auto_crop(img: Image.Image, ratio: float) -> tuple[Box, Box | None, int]:
     return default_crop(img.width, img.height, ratio), None, 0
 
 
-def recrop_for_ratio(photo: Photo, img_w: int, img_h: int, ratio: float) -> Box:
+def recrop_for_ratio(photo, img_w, img_h, ratio):
     if photo.face:
         return crop_around_face(photo.face, img_w, img_h, ratio)
     x, y, w, h = photo.crop
     return _place(x + w / 2, y, h * ratio, h, img_w, img_h, ratio)
 
 
-def encode_jpeg(img: Image.Image, max_bytes: int = MAX_BYTES) -> bytes:
+def encode_jpeg(img, max_bytes=MAX_BYTES):
     # on baisse la qualité, et si ça suffit pas on réduit l'image
     if img.height > MAX_HEIGHT:
         img = img.resize(
@@ -126,14 +125,14 @@ def encode_jpeg(img: Image.Image, max_bytes: int = MAX_BYTES) -> bytes:
         )
 
 
-def render_crop(original: Image.Image, crop: Box, out_path: Path) -> None:
+def render_crop(original, crop, out_path):
     x, y, w, h = crop
     data = encode_jpeg(original.crop((x, y, x + w, y + h)))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(data)
 
 
-def _unique_stem(stem: str, ext: str, originals_dir: Path, photos_dir: Path) -> str:
+def _unique_stem(stem, ext, originals_dir, photos_dir):
     candidate, i = stem, 1
     while (originals_dir / f"{candidate}{ext}").exists() or (photos_dir / f"{candidate}.jpg").exists():
         candidate = f"{stem}_{i}"
@@ -141,7 +140,7 @@ def _unique_stem(stem: str, ext: str, originals_dir: Path, photos_dir: Path) -> 
     return candidate
 
 
-def import_photo(src: Path, originals_dir: Path, photos_dir: Path, ratio: float) -> Photo:
+def import_photo(src, originals_dir, photos_dir, ratio):
     src = Path(src)
     original = load_oriented(src)
     ext = src.suffix.lower()

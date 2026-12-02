@@ -3,7 +3,7 @@ import tomllib
 from .paths import ROOT_DIR
 
 
-def get_version() -> str:
+def get_version():
     try:
         with open(ROOT_DIR / "pyproject.toml", "rb") as f:
             return tomllib.load(f)["project"]["version"]

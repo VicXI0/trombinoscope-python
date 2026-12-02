@@ -7,7 +7,7 @@ SIZE = 256
 COLORS = ["#e76f51", "#2a9d8f", "#e9c46a", "#457b9d"]
 
 
-def draw() -> Image.Image:
+def draw():
     img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((8, 8, SIZE - 8, SIZE - 8), radius=40, fill="#264653")

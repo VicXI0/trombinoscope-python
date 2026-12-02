@@ -18,15 +18,13 @@ from PyQt6.QtWidgets import (
 )
 
 from ..excel_import import detect_columns, extract_students, read_table
-from ..model import Student, TrombiProject
 from ..text import normalize
 
 COL_LAST, COL_FIRST = 0, 1
 
 
 class ColumnChoiceDialog(QDialog):
-
-    def __init__(self, headers: list[str], first: str | None, last: str | None, parent=None):
+    def __init__(self, headers, first, last, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Choix des colonnes")
         self.first_box = QComboBox()
@@ -46,14 +44,14 @@ class ColumnChoiceDialog(QDialog):
         form.addRow("Prénom :", self.first_box)
         form.addRow(buttons)
 
-    def choice(self) -> tuple[str, str]:
+    def choice(self):
         return self.first_box.currentText(), self.last_box.currentText()
 
 
 class StudentsTab(QWidget):
     changed = pyqtSignal()
 
-    def __init__(self, project: TrombiProject, parent=None):
+    def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
         self._filling = False  # sinon itemChanged est appelé pendant refresh()
@@ -84,7 +82,7 @@ class StudentsTab(QWidget):
         layout.addWidget(self.table)
         self.refresh()
 
-    def refresh(self) -> None:
+    def refresh(self):
         self._filling = True
         students = self.project.sorted_students()
         self.table.setRowCount(len(students))
@@ -96,14 +94,14 @@ class StudentsTab(QWidget):
         self._filling = False
         self.count_label.setText(f"{len(students)} étudiant(s)")
 
-    def _student_at(self, row: int) -> Student | None:
+    def _student_at(self, row):
         item = self.table.item(row, 0)
         if item is None:
             return None
         sid = item.data(Qt.ItemDataRole.UserRole)
         return next((s for s in self.project.students if s.id == sid), None)
 
-    def _on_item_changed(self, item: QTableWidgetItem) -> None:
+    def _on_item_changed(self, item):
         if self._filling:
             return
         student = self._student_at(item.row())
@@ -116,7 +114,7 @@ class StudentsTab(QWidget):
             student.first_name = value
         self.changed.emit()
 
-    def add_student(self) -> None:
+    def add_student(self):
         student = self.project.add_student("Prénom", "Nom")
         self.refresh()
         self.changed.emit()
@@ -124,7 +122,7 @@ class StudentsTab(QWidget):
         self.table.setCurrentCell(row, COL_LAST)
         self.table.editItem(self.table.item(row, COL_LAST))
 
-    def delete_selected(self) -> None:
+    def delete_selected(self):
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
         students = [s for s in (self._student_at(r) for r in rows) if s]
         if not students:
@@ -142,7 +140,7 @@ class StudentsTab(QWidget):
         self.refresh()
         self.changed.emit()
 
-    def import_excel(self) -> None:
+    def import_excel(self):
         path, _ = QFileDialog.getOpenFileName(
             self, "Importer la liste des étudiants", "", "Excel (*.xlsx *.xlsm *.xls)"
         )

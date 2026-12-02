@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QAction, QKeySequence
-from PyQt6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget
+from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget
 
 from ..model import TrombiProject
+from .organisation_tab import OrganisationTab
 from .photos_tab import PhotosTab
 from .students_tab import StudentsTab
 
@@ -30,7 +31,15 @@ class ProjectWindow(QMainWindow):
         self.tabs.addTab(self.students_tab, "Étudiants")
         self.photos_tab = PhotosTab(self.project)
         self.tabs.addTab(self.photos_tab, "Photos")
-        self.tabs.addTab(QLabel("Onglet « Organisation » (à venir)"), "Organisation")
+        self.organisation_tab = OrganisationTab(self.project)
+        self.tabs.addTab(self.organisation_tab, "Organisation")
+        # La grille d'organisation dépend des étudiants et des photos :
+        # on la reconstruit chaque fois qu'on affiche l'onglet.
+        self.tabs.currentChanged.connect(self._on_tab_changed)
+
+    def _on_tab_changed(self, index: int) -> None:
+        if self.tabs.widget(index) is self.organisation_tab:
+            self.organisation_tab.refresh()
 
     def _build_menu(self) -> None:
         file_menu = self.menuBar().addMenu("&Fichier")

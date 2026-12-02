@@ -1,0 +1,26 @@
+[project]
+name = "trombi-app"
+version = "0.1.0"
+description = "Trombinoscope : création, recadrage et export Word de trombinoscopes"
+readme = "README.md"
+authors = [
+    { name = "VicXI0", email = "phanormyron.pro@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "opencv-python-headless<5",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "pyqt6>=6.12.1",
+    "python-docx>=1.2.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "nuitka>=4.4.1",
+    "pytest>=9.2.0",
+]

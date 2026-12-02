@@ -7,6 +7,7 @@ from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget
 
 from ..model import TrombiProject
+from .students_tab import StudentsTab
 
 
 class ProjectWindow(QMainWindow):
@@ -24,7 +25,9 @@ class ProjectWindow(QMainWindow):
         self._build_menu()
 
     def _build_tabs(self) -> None:
-        for title in ("Étudiants", "Photos", "Organisation"):
+        self.students_tab = StudentsTab(self.project)
+        self.tabs.addTab(self.students_tab, "Étudiants")
+        for title in ("Photos", "Organisation"):
             self.tabs.addTab(QLabel(f"Onglet « {title} » (à venir)"), title)
 
     def _build_menu(self) -> None:

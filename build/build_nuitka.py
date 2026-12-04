@@ -14,6 +14,14 @@ def project_version():
         return tomllib.load(f)["project"]["version"]
 
 
+def qt_french_translation():
+    # boutons "Annuler", "Oui"... en français (nuitka ne copie pas les traductions de Qt)
+    import PyQt6
+
+    qm = Path(PyQt6.__file__).parent / "Qt6" / "translations" / "qtbase_fr.qm"
+    return [f"--include-data-files={qm}=trombi_app/assets/qtbase_fr.qm"] if qm.exists() else []
+
+
 def nuitka_command(console):
     version = project_version()
     cmd = [
@@ -25,6 +33,7 @@ def nuitka_command(console):
         # nuitka copie que le code, il faut ajouter les fichiers à la main
         "--include-data-dir=trombi_app/assets=trombi_app/assets",
         "--include-data-files=pyproject.toml=pyproject.toml",  # version (menu À propos)
+        *qt_french_translation(),
         # pas besoin de rajouter docx, nuitka le fait déjà
         "--nofollow-import-to=pytest",
         "--nofollow-import-to=nuitka",

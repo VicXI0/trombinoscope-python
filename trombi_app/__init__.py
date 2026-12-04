@@ -24,6 +24,21 @@ def _install_error_handler():
     sys.excepthook = handler
 
 
+def _install_french(app):
+    # sinon les boutons standard de Qt restent en anglais ("Cancel", "Yes"...)
+    from PyQt6.QtCore import QLibraryInfo, QLocale, QTranslator
+
+    from .paths import ASSETS_DIR
+
+    # dans l'exe, nuitka ne copie pas les traductions de Qt : le script de build
+    # met qtbase_fr.qm dans assets/. Avec uv run on prend celle de PyQt6.
+    translator = QTranslator(app)
+    for folder in (ASSETS_DIR, QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        if translator.load(QLocale("fr_FR"), "qtbase", "_", str(folder)):
+            app.installTranslator(translator)
+            break
+
+
 def main():
     import sys
 
@@ -41,6 +56,7 @@ def main():
     _install_error_handler()
     app = QApplication(sys.argv)
     app.setApplicationName("Trombinoscope")
+    _install_french(app)
     app.setWindowIcon(QIcon(str(ICON_PATH)))
     window = MainWindow()
     window.show()

@@ -16,3 +16,6 @@ wheels/
 .DS_Store
 .pytest_cache/
 .venv.nosync
+
+# vraies photos d etudiants (RGPD) : pas dans git
+photos_test/

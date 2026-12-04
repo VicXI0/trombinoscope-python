@@ -2,7 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 
 from trombi_app.imaging import (
     MAX_BYTES,
@@ -69,31 +69,43 @@ def test_import_photo_exif_and_size(tmp_path):
     assert photo2.filename != photo.filename
 
 
-# photo NASA (Eileen Collins), domaine public, fournie par scikit-image
-FACE = Path(__file__).parent / "data" / "astronaut.jpg"
+# vraies photos de la promo, dans photos_test/ (hors git à cause du RGPD)
+# si le dossier n'est pas là, les tests de détection sont ignorés
+PHOTOS = sorted((Path(__file__).parent.parent / "photos_test").glob("*.jpg"))
 
 
-def phone_like(bg, scale, offset, size=(1500, 2000)):
+@pytest.fixture(scope="module")
+def face():
+    if not PHOTOS:
+        pytest.skip("pas de photos dans photos_test/")
+    with Image.open(PHOTOS[0]) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+    x, y, w, h = detect_faces(im)[0]
+    # carré autour du visage avec un peu de marge (comme l'ancienne photo 512x512)
+    side = int(max(w, h) * 1.6)
+    cx, cy = x + w // 2, y + h // 2
+    return im.crop((cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2)).resize((512, 512))
+
+
+def phone_like(face, bg, scale, offset, size=(1500, 2000)):
     # visage plus petit au milieu d'une grande photo, comme une photo prise de loin
     canvas = Image.new("RGB", size, bg)
-    face = Image.open(FACE)
     canvas.paste(face.resize((round(512 * scale), round(512 * scale))), offset)
     return canvas
 
 
-def test_detect_small_face_on_plain_background():
+def test_detect_small_face_on_plain_background(face):
     # bug trouvé : avec equalizeHist dès le début et minSize = 1/8, 0 visage ici
-    assert len(detect_faces(phone_like((70, 70, 70), 1.8, (300, 600)))) == 1
+    assert len(detect_faces(phone_like(face, (70, 70, 70), 1.8, (300, 600)))) == 1
 
 
-def test_detect_dark_photo():
-    dark = Image.eval(phone_like((40, 60, 90), 2.2, (190, 300)), lambda v: v // 5)
+def test_detect_dark_photo(face):
+    dark = Image.eval(phone_like(face, (40, 60, 90), 2.2, (190, 300)), lambda v: v // 5)
     assert len(detect_faces(dark)) == 1
 
 
-def test_detect_two_faces_biggest_first():
+def test_detect_two_faces_biggest_first(face):
     img = Image.new("RGB", (2400, 1600), (90, 90, 110))
-    face = Image.open(FACE)
     img.paste(face.resize((1000, 1000)), (100, 300))
     img.paste(face.resize((700, 700)), (1500, 500))
     faces = detect_faces(img)

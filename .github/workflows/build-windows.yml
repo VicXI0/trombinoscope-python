@@ -1,0 +1,44 @@
+# compile l'exe et l'installateur sur un PC Windows de GitHub (je suis sur Mac)
+# lancer depuis l'onglet Actions > Build Windows > Run workflow
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Dépendances
+        run: uv sync
+
+      - name: Tests
+        run: uv run pytest -q
+
+      - name: Compilation Nuitka
+        run: uv run build/build_nuitka.py
+
+      - name: Self-test de l'exe
+        # exe sans console : PowerShell n'attend pas la fin, donc Start-Process -Wait
+        run: |
+          $p = Start-Process dist\main.dist\trombinoscope.exe -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          uv run build/build_installer.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installateur
+          path: dist/installer/*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: main.dist
+          path: dist/main.dist/

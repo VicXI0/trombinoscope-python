@@ -20,7 +20,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ..imaging import IMAGE_EXTENSIONS, is_image, load_oriented, recrop_for_ratio, render_crop
+from ..imaging import (
+    IMAGE_EXTENSIONS,
+    auto_crop,
+    is_image,
+    load_oriented,
+    recrop_for_ratio,
+    render_crop,
+)
 from ..model import PHOTO_FORMATS
 from ..text import sort_key
 from .common import load_pixmap
@@ -95,10 +102,13 @@ class PhotosTab(QWidget):
         add_btn.clicked.connect(self.add_photos)
         del_btn = QPushButton("Supprimer")
         del_btn.clicked.connect(self.delete_selected)
+        reset_btn = QPushButton("Recadrage d'origine")
+        reset_btn.setToolTip("Annule les recadrages manuels des photos sélectionnées")
+        reset_btn.clicked.connect(self.reset_selected)
         self.count_label = QLabel()
 
         self.buttons = QHBoxLayout()
-        for w in (folder_btn, add_btn, del_btn, self.view_btn):
+        for w in (folder_btn, add_btn, del_btn, reset_btn, self.view_btn):
             self.buttons.addWidget(w)
         self.buttons.addWidget(QLabel("Format :"))
         self.buttons.addWidget(self.format_box)
@@ -300,6 +310,25 @@ class PhotosTab(QWidget):
 
     def is_importing(self):
         return self._thread is not None
+
+    def reset_selected(self):
+        # bonus : revenir au cadre automatique, recalculé depuis l'original
+        photos = self.selected_photos()
+        if not photos:
+            QMessageBox.information(self, "Recadrage", "Sélectionnez une ou plusieurs photos.")
+            return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            for photo in photos:
+                original = load_oriented(self.project.original_path(photo))
+                photo.crop, photo.face, photo.faces_found = auto_crop(original, self.project.ratio)
+                render_crop(original, photo.crop, self.project.photo_path(photo))
+        except OSError as exc:
+            QMessageBox.critical(self, "Erreur", f"Original introuvable :\n{exc}")
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.refresh()
+        self.changed.emit()
 
     def delete_selected(self):
         photos = self.selected_photos()

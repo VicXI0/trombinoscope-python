@@ -15,13 +15,14 @@ from PyQt6.QtWidgets import (
 )
 
 from ..export_docx import export_docx, photo_size
+from ..export_pdf import export_pdf
 
 
 class ExportDialog(QDialog):
     def __init__(self, project, parent=None):
         super().__init__(parent)
         self.project = project
-        self.setWindowTitle("Exporter en Word")
+        self.setWindowTitle("Exporter le trombinoscope")
 
         self.title = QLineEdit(f"Trombinoscope - {project.name}")
         self.columns = QSpinBox()
@@ -64,20 +65,24 @@ def run_export(project, parent=None):
 
     documents = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
     default = str(Path(documents) / f"{project.name}.docx")
-    path, _ = QFileDialog.getSaveFileName(parent, "Enregistrer le document", default, "Word (*.docx)")
+    path, chosen = QFileDialog.getSaveFileName(
+        parent, "Enregistrer le document", default, "Word (*.docx);;PDF (*.pdf)"
+    )
     if not path:
         return None
-    if not path.lower().endswith(".docx"):
-        path += ".docx"
+    # le format dépend de l'extension (ou du filtre choisi s'il n'y en a pas)
+    if not path.lower().endswith((".docx", ".pdf")):
+        path += ".pdf" if chosen.startswith("PDF") else ".docx"
+    export = export_pdf if path.lower().endswith(".pdf") else export_docx
     try:
-        out = export_docx(
+        out = export(
             project, path, dialog.title.text().strip() or project.name,
             columns=dialog.columns.value(), include_date=dialog.with_date.isChecked(),
         )
     except PermissionError:
         QMessageBox.critical(
             parent, "Erreur",
-            "Impossible d'écrire le fichier. Est-il déjà ouvert dans Word ?",
+            "Impossible d'écrire le fichier. Est-il déjà ouvert dans un autre programme ?",
         )
         return None
     except Exception as exc:

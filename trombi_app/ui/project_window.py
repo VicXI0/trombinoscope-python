@@ -43,7 +43,7 @@ class ProjectWindow(QMainWindow):
         save.setShortcut(QKeySequence.StandardKey.Save)
         save.triggered.connect(self.save)
         file_menu.addAction(save)
-        export = QAction("Exporter en Word...", self)
+        export = QAction("Exporter (Word / PDF)...", self)
         export.setShortcut("Ctrl+E")
         export.triggered.connect(self.export_word)
         file_menu.addAction(export)

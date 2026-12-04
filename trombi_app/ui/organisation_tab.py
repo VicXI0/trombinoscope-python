@@ -122,7 +122,7 @@ class OrganisationTab(QWidget):
         top.addSpacing(20)
         top.addWidget(QLabel("Colonnes :"))
         top.addWidget(self.columns)
-        export_btn = QPushButton("Exporter en Word...")
+        export_btn = QPushButton("Exporter...")
         export_btn.clicked.connect(self.exportRequested)
         top.addWidget(export_btn)
 

@@ -2,7 +2,7 @@
 
 Appli PyQt6 pour faire un trombi : liste des étudiants depuis un Excel, photos recadrées
 automatiquement (détection de visage avec OpenCV), on peut réorganiser en glissant les
-photos, et export en Word.
+photos, et export en Word ou en PDF.
 
 ## Lancer
 

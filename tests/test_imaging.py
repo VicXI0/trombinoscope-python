@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -6,6 +8,7 @@ from trombi_app.imaging import (
     MAX_BYTES,
     crop_around_face,
     default_crop,
+    detect_faces,
     import_photo,
     load_oriented,
 )
@@ -64,3 +67,35 @@ def test_import_photo_exif_and_size(tmp_path):
     # un second import du même fichier ne l'écrase pas
     photo2 = import_photo(src, tmp_path / "orig", tmp_path / "photos", 3 / 4)
     assert photo2.filename != photo.filename
+
+
+# photo NASA (Eileen Collins), domaine public, fournie par scikit-image
+FACE = Path(__file__).parent / "data" / "astronaut.jpg"
+
+
+def phone_like(bg, scale, offset, size=(1500, 2000)):
+    # visage plus petit au milieu d'une grande photo, comme une photo prise de loin
+    canvas = Image.new("RGB", size, bg)
+    face = Image.open(FACE)
+    canvas.paste(face.resize((round(512 * scale), round(512 * scale))), offset)
+    return canvas
+
+
+def test_detect_small_face_on_plain_background():
+    # bug trouvé : avec equalizeHist dès le début et minSize = 1/8, 0 visage ici
+    assert len(detect_faces(phone_like((70, 70, 70), 1.8, (300, 600)))) == 1
+
+
+def test_detect_dark_photo():
+    dark = Image.eval(phone_like((40, 60, 90), 2.2, (190, 300)), lambda v: v // 5)
+    assert len(detect_faces(dark)) == 1
+
+
+def test_detect_two_faces_biggest_first():
+    img = Image.new("RGB", (2400, 1600), (90, 90, 110))
+    face = Image.open(FACE)
+    img.paste(face.resize((1000, 1000)), (100, 300))
+    img.paste(face.resize((700, 700)), (1500, 500))
+    faces = detect_faces(img)
+    assert len(faces) == 2
+    assert faces[0][0] < 1200  # le plus grand (à gauche) en premier

@@ -46,11 +46,18 @@ def detect_faces(img):
         (round(img.width * scale), round(img.height * scale)), Image.Resampling.BILINEAR
     )
     gray = cv2.cvtColor(np.asarray(small), cv2.COLOR_RGB2GRAY)
-    gray = cv2.equalizeHist(gray)  # aide pour les photos sombres
-    min_side = max(30, min(gray.shape) // 8)
+    # visage d'au moins 1/12 de l'image (avec 1/8 on ratait les photos prises de loin)
+    min_side = max(30, min(gray.shape) // 12)
     faces = _classifier().detectMultiScale(
         gray, scaleFactor=1.1, minNeighbors=5, minSize=(min_side, min_side)
     )
+    if len(faces) == 0:
+        # 2e essai avec le contraste égalisé (photos sombres). Pas dès le début :
+        # sur un fond uni, equalizeHist faisait rater des visages bien visibles.
+        # minNeighbors plus grand car cette passe donne plus de faux visages.
+        faces = _classifier().detectMultiScale(
+            cv2.equalizeHist(gray), scaleFactor=1.1, minNeighbors=7, minSize=(min_side, min_side)
+        )
     boxes = [
         (round(x / scale), round(y / scale), round(w / scale), round(h / scale))
         for (x, y, w, h) in faces

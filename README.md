@@ -27,6 +27,19 @@ Documents\trombi\erreurs.log.
 
 `trombinoscope.exe --self-test` vérifie que tout est bien inclus dans l'exe.
 
+## Installateur (Windows)
+
+Il faut Inno Setup 6.3 ou plus (`winget install JRSoftware.InnoSetup`), puis après la compilation Nuitka :
+
+```
+uv run build/build_installer.py
+```
+
+Le script lit la version dans pyproject.toml et la passe à `build/installer.iss`.
+Résultat : `dist\installer\trombinoscope_setup_<version>.exe`.
+
+Sans le script : `& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DMyAppVersion=0.1.0 build\installer.iss`
+
 ## Tests
 
 ```
